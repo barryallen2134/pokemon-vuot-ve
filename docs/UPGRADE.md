@@ -6,6 +6,8 @@ Bản nâng cấp này dành cho game đã làm theo `docs/SPEC.md`. Làm xong, 
 
 **Khi hai file khác nhau, UPGRADE thắng.** Những gì UPGRADE không nhắc tới thì giữ như SPEC.
 
+**Giao diện màn Làm quen** đã sửa lại theo `docs/FIX-ENCOUNTER.md` (Pokémon ở giữa, khung động tác nằm trong canvas). Ở phần đó, FIX-ENCOUNTER thắng file này.
+
 ## Mục lục
 
 1. [Thay đổi gì](#1-thay-đổi-gì)
@@ -321,7 +323,7 @@ Ghi kết quả khảo sát vào docs/AUDIT.md.
 ```text
 Đọc docs/UPGRADE.md mục 4. Nâng cấp scene Encounter và Home, giữ nguyên máy trạng thái và cách tính điểm.
 Encounter:
-- Nền dùng cùng phong cách với Meadow. Pokémon đứng trên một ụ cỏ tròn có mặt trên và mặt trước, groundY khoảng 400.
+- Nền dùng cùng phong cách với Meadow. Pokémon đứng trên một ụ cỏ tròn có mặt trên và mặt trước, groundY khoảng 400 (sau FIX-ENCOUNTER: 340, lấy từ ENCOUNTER_SPOT).
 - Vào màn: camera zoom 1.0 đến 1.05 trong 400 ms. Các lớp nền lệch tối đa 6 px theo chuột. Tắt cả hai khi prefers-reduced-motion.
 - Bóng ném: to lúc gần người chơi, nhỏ dần khi bay tới Pokémon, có bóng đổ chạy dưới đất.
 - Chân dung phóng 4 lần trong khung khối, không che Pokémon.
@@ -339,11 +341,11 @@ Home:
 ```text
 Đọc docs/UPGRADE.md mục 4, phần Nút bấm kiểu khối. Đồng bộ giao diện.
 - Mọi nút dùng style .btn. Nút phụ đổi nền sang màu nút phụ của palette. Bảng thông tin có viền dày và đáy khối giống nút.
-- Thanh tin tưởng là ống pixel có vệt sáng phía trên, có vạch ở mốc 60, hiện số bên cạnh.
+- Thanh tin tưởng là ống pixel có vệt sáng phía trên, có vạch ở mốc 60, hiện số bên cạnh. (Màn Làm quen: mốc là hình quả bóng, xem FIX-ENCOUNTER.)
 - Màn mở đầu dùng nền đồng cỏ tự cuộn chậm, vài Pokémon đi qua, tên game có chữ nổi khối.
 - Khung webcam-slot giữ nguyên id và chức năng, chỉ đổi viền.
 - Chữ nhỏ nhất 18 px trên màn hình 1366x768. Mọi nút bấm được bằng phím Tab và Enter, thấy rõ nút đang chọn.
-- Khung webcam và nút động tác không che Pokémon hay chân dung ở 1366x768 và 1920x1080.
+- Khung webcam và nút động tác không che Pokémon hay chân dung ở 1366x768 và 1920x1080. (Màn Làm quen: khung nằm trong canvas theo FIX-ENCOUNTER.)
 ```
 
 **Kiểm tra:** xem ở hai cỡ 1366×768 và 1920×1080. Đứng cách màn hình 2 m vẫn đọc được tên và thanh tin tưởng.

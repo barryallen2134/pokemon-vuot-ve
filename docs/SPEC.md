@@ -123,6 +123,15 @@ Khi không có động tác: chân dung Normal + Idle. Riêng Snorlax: Normal + 
 - Nền đồng cỏ gồm nhiều lớp trôi theo tốc độ khác nhau khi cuộn, bảng màu ban ngày trong `src/config/palette.ts`. Mọi hình nền vẽ một lần lúc tải, không vẽ lại mỗi khung hình.
 - Save phiên bản 2 có thêm danh sách con trong phòng. Save phiên bản 1 (7 con) mở được: giữ con đã bắt và thân thiết, tự xếp tối đa 6 con vào phòng; người đã bắt đủ 7 con cũ thấy 7/14 và không hiện màn chúc mừng.
 
+### Giao diện màn Làm quen
+
+Chi tiết ở `docs/FIX-ENCOUNTER.md`, file đó thắng SPEC và UPGRADE ở phần này.
+
+- Pokémon đứng giữa màn hình trên ụ cỏ, `groundY` 340 (`ENCOUNTER_SPOT`). Không bảng nào che Pokémon, ụ cỏ hoặc bóng đang cầm.
+- Năm khối: trạng thái (tên · độ khó, bóng còn lại, thanh tin tưởng, tính cách) ở góc trái trên; nút âm thanh và "Rời đi" ở góc phải trên; chân dung biểu cảm ở góc trái dưới; khung lời dẫn ở giữa phía dưới; khung động tác ở góc phải dưới. Vị trí chỉ sửa trong `src/config/encounterLayout.ts`.
+- Mốc 60 là hình quả bóng trên thanh tin tưởng. Mỗi bước có một lời dẫn và tối đa một nút vàng trong khung lời dẫn. Bắt được hoặc bỏ chạy thì kết quả hiện ngay trong khung lời dẫn.
+- Khung động tác nằm trong canvas và phóng cùng canvas, nên canvas không đổi cỡ khi vào màn. Khung chỉ dùng chữ cho người chơi (tên tiếng Việt, "Chưa có"); nhãn gốc và phần trăm chỉ hiện ở `?lab=1`. Lúc nhắm, nút 5 và 6 sáng, nút 1–4 mờ.
+
 ## 3. Sprite từ PMDCollab
 
 Kho [SpriteCollab](https://github.com/PMDCollab/SpriteCollab) có đủ 16 chân dung cảm xúc và các animation trong bảng trên cho cả 14 con. Kho này **chỉ có nhân vật**. Nền cỏ, phòng, bóng và trái tim phải tự vẽ bằng code hoặc lấy từ bộ tile miễn phí khác.
@@ -187,9 +196,10 @@ src/config/balance.ts     các con số cân bằng
 src/config/view.ts        canvas, cỡ phóng sprite, depthScale
 src/config/palette.ts     bảng màu ban ngày
 src/config/meadowLayout.ts, roomLayout.ts  bố cục đồng cỏ và phòng
+src/config/encounterLayout.ts  vị trí các khối màn Làm quen (có test không che nhau)
 src/behaviors/            cách di chuyển ngoài đồng cỏ của từng con
 src/config/teachable.ts   link model, để trống lúc đầu
-src/gesture/              types, engine, keyboardSource, teachableSource, index
+src/gesture/              types, engine, keyboardSource, teachableSource, index, labels (tên tiếng Việt)
 src/scenes/               Boot, SpriteLab, Meadow, Encounter, Home, Credits
 src/ui/                   thanh điểm, chân dung, khung webcam
 src/state/save.ts         lưu tiến trình (saveData.ts: phiên bản và chuyển save cũ)
