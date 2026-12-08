@@ -1,0 +1,45 @@
+import '@fontsource/vt323';
+import './style.css';
+import Phaser from 'phaser';
+import { GAME_W, GAME_H, computeZoom, applyZoomCss } from './ui/stage';
+import { initGesturePanel } from './gesture';
+import { sfx } from './audio/sfx';
+import { BootScene } from './scenes/Boot';
+import { SpriteLabScene } from './scenes/SpriteLab';
+import { TitleScene } from './scenes/Title';
+import { MeadowScene } from './scenes/Meadow';
+import { EncounterScene } from './scenes/Encounter';
+import { HomeScene } from './scenes/Home';
+import { CreditsScene } from './scenes/Credits';
+
+const zoom = computeZoom();
+applyZoomCss(zoom);
+initGesturePanel();
+
+const game = new Phaser.Game({
+  type: Phaser.AUTO,
+  parent: 'game',
+  width: GAME_W,
+  height: GAME_H,
+  pixelArt: true,
+  roundPixels: true,
+  backgroundColor: '#1a1c2c',
+  scale: { mode: Phaser.Scale.NONE, zoom },
+  // Âm thanh tự tạo bằng Web Audio trong src/audio/sfx.ts
+  audio: { noAudio: true },
+  scene: [BootScene, TitleScene, MeadowScene, EncounterScene, HomeScene, CreditsScene, SpriteLabScene],
+});
+
+window.addEventListener('resize', () => {
+  const z = computeZoom();
+  applyZoomCss(z);
+  game.scale.setZoom(z);
+});
+
+// Tiếng "tách" nhỏ khi bấm nút giao diện
+document.getElementById('ui')?.addEventListener('click', (e) => {
+  if ((e.target as HTMLElement).closest('.btn')) sfx.click();
+});
+
+// Chỉ khi chạy npm run dev: mở console gõ __game để soi trạng thái
+if (import.meta.env.DEV) (window as unknown as { __game: Phaser.Game }).__game = game;

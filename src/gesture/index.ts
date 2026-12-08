@@ -1,0 +1,94 @@
+// Điểm vào của phần nhận động tác. Màn chơi chỉ dùng `engine` (onPet, onThrow, setMode)
+// và không biết động tác đến từ bàn phím hay webcam.
+import { GestureEngine, TUNING } from './engine';
+import { KeyboardSource } from './keyboardSource';
+import type { GestureSource, Prediction } from './types';
+import { TEACHABLE } from '../config/teachable';
+import { toast } from '../ui/dom';
+
+export const engine = new GestureEngine();
+
+function webcamSlot(): HTMLElement {
+  return document.getElementById('webcam-slot')!;
+}
+
+/** modelUrl trống thì dùng bàn phím. Khi có model, thay dòng ném lỗi theo mục 6 của SPEC. */
+export function createGestureSource(): GestureSource {
+  if (!TEACHABLE.modelUrl) return new KeyboardSource(webcamSlot());
+  throw new Error('Chưa cài TeachableSource');
+}
+
+let source: GestureSource | null = null;
+let starting: Promise<void> | null = null;
+
+function handle(p: Prediction) {
+  engine.push(p);
+  updatePanel(p);
+}
+
+async function startInput() {
+  let src: GestureSource | null = null;
+  try {
+    src = createGestureSource();
+    await src.start(handle);
+    source = src;
+  } catch (err) {
+    const reason = err instanceof Error ? err.message : String(err);
+    console.warn('Không bật được nguồn động tác, chuyển về bàn phím:', err);
+    try {
+      src?.stop();
+    } catch {
+      // bỏ qua lỗi khi dừng nguồn hỏng
+    }
+    const kb = new KeyboardSource(webcamSlot());
+    await kb.start(handle);
+    source = kb;
+    toast(`Không bật được webcam (${reason}). Đang dùng bàn phím.`, 6000);
+  }
+}
+
+/** Bật nguồn động tác một lần duy nhất (gọi lại nhiều lần không sao). */
+export function ensureGestureInput(): Promise<void> {
+  if (!starting) starting = startInput();
+  return starting;
+}
+
+export function currentSource(): GestureSource | null {
+  return source;
+}
+
+// ---------------------------------------------------------------------------
+// Khung góc phải dưới: webcam-slot, nhãn hiện tại, thanh độ tin cậy
+// ---------------------------------------------------------------------------
+
+let lastLabel = '';
+let lastConf = -1;
+
+function updatePanel(p: Prediction) {
+  const conf = Math.round(p.confidence * 100);
+  if (p.label === lastLabel && conf === lastConf) return;
+  lastLabel = p.label;
+  lastConf = conf;
+  const label = document.getElementById('gp-label');
+  const bar = document.getElementById('gp-conf');
+  if (label) label.textContent = `${p.label} ${conf}%`;
+  if (bar) {
+    bar.style.width = `${conf}%`;
+    bar.classList.toggle('ok', p.confidence >= TUNING.threshold && p.label !== 'khong_lam_gi');
+  }
+}
+
+export function setGesturePanelVisible(visible: boolean) {
+  document.getElementById('gesture-panel')?.classList.toggle('show', visible);
+}
+
+/** Nút thu gọn khung webcam (giữ lại dòng nhãn). */
+export function initGesturePanel() {
+  const panel = document.getElementById('gesture-panel');
+  const toggle = document.getElementById('gp-toggle');
+  if (!panel || !toggle) return;
+  toggle.addEventListener('click', () => {
+    const collapsed = panel.classList.toggle('collapsed');
+    toggle.textContent = collapsed ? 'mở' : 'thu gọn';
+  });
+}

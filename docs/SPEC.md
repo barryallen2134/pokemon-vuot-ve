@@ -1,0 +1,500 @@
+# Workflow vibe code: game thu phục và vuốt ve Pokémon
+
+Game web 2D pixel: gặp 7 Pokémon hoang dã, làm quen bằng động tác tay, ném bóng thu phục, rồi mang về nhà vuốt ve. Bản đầu chơi bằng bàn phím và nút bấm. Khi có model Teachable Machine, nhóm thêm một file có sẵn ở cuối tài liệu và điền link model, không sửa các màn chơi.
+
+**Cách dùng file này:** lưu vào dự án thành `docs/SPEC.md`. Các prompt bên dưới đều bảo AI đọc file đó, nên không phải dán lại luật chơi mỗi lần.
+
+## Mục lục
+
+1. [Tổng quan](#1-tổng-quan)
+2. [Luật chơi](#2-luật-chơi)
+3. [Sprite từ PMDCollab](#3-sprite-từ-pmdcollab)
+4. [Chỗ chừa cho Teachable Machine](#4-chỗ-chừa-cho-teachable-machine)
+5. [Các bước vibe code](#5-các-bước-vibe-code)
+6. [Nhúng Teachable Machine sau này](#6-nhúng-teachable-machine-sau-này)
+7. [Lỗi hay gặp và checklist demo](#7-lỗi-hay-gặp-và-checklist-demo)
+
+## 1. Tổng quan
+
+### Vòng chơi
+
+1. **Đồng cỏ:** 7 con đi lại tự do. Người chơi bấm vào một con để tiếp cận.
+2. **Làm quen:** động tác nó thích làm thanh tin tưởng tăng, động tác nó ghét làm thanh giảm. Về 0 thì nó bỏ chạy.
+3. **Ném bóng:** khi tin tưởng từ 60 trở lên, bấm "Lấy bóng", nắm tay rồi xòe tay để ném.
+4. **Ở nhà:** con đã bắt về sống trong phòng. Vuốt ve để xem biểu cảm và tăng điểm thân thiết.
+
+### Lựa chọn kỹ thuật
+
+| Phần | Dùng gì | Lý do |
+| --- | --- | --- |
+| Khung dự án | Vite + TypeScript | Chạy ngay bằng `npm run dev`, TypeScript giúp AI ít viết sai tên |
+| Game | Phaser 3 | Có sẵn spritesheet, animation, chuyển màn |
+| Giao diện | HTML/CSS đặt trên canvas | Nút, thanh điểm và khung webcam dễ làm và nét hơn |
+| Font | VT323 (Google Fonts) | Kiểu pixel, có dấu tiếng Việt |
+| Lưu tiến trình | localStorage | Không cần server hay tài khoản |
+| Nhận diện tay | Bàn phím trước, Teachable Machine sau | Hai nguồn dùng chung một giao diện code |
+
+## 2. Luật chơi
+
+### Động tác
+
+Có 7 nhãn. Tên nhãn phải giống hệt nhau trong code và trên Teachable Machine.
+
+| Nhãn | Động tác | Dáng tay trước webcam | Phím tạm |
+| --- | --- | --- | --- |
+| `xoa_dau` | Xoa đầu | Bàn tay xòe, úp xuống, nằm ngang | 1 |
+| `gai_cam` | Gãi cằm | Lòng bàn tay ngửa, các ngón cong như móc | 2 |
+| `choc_ma` | Chọc má | Chỉ giơ ngón trỏ, hướng ngang | 3 |
+| `om_ma` | Ôm má | Hai tay khum như nâng khuôn mặt | 4 |
+| `cung_tay` | Cụng tay, cầm bóng | Nắm đấm hướng vào camera | 5 |
+| `xoe_tay` | Thả bóng | Lòng bàn tay hướng vào camera, ngón chỉ lên | 6 |
+| `khong_lam_gi` | Không làm gì | Không có tay trong khung | Không bấm |
+
+### 7 Pokémon
+
+| Pokémon | Số | Tính cách | Thích | Ghét | Ngoài đồng cỏ | Độ khó |
+| --- | --- | --- | --- | --- | --- | --- |
+| Eevee | 0133 | Nhút nhát, quấn người | `om_ma` | `choc_ma` | Nấp sau bụi cỏ, ló ra | Dễ |
+| Psyduck | 0054 | Ngơ ngác | `xoa_dau` | `om_ma` | Đứng yên, phản ứng trễ 1 giây | Dễ |
+| Jigglypuff | 0039 | Điệu, hay dỗi | `choc_ma` | `xoa_dau` | Nhảy tưng tưng một chỗ | Dễ |
+| Pikachu | 0025 | Năng động | `gai_cam` | `choc_ma` | Chạy nhanh, đổi hướng liên tục | Vừa |
+| Charmander | 0004 | Háo thắng | `cung_tay` | `gai_cam` | Đi tuần qua lại | Vừa |
+| Snorlax | 0143 | Lười | `xoa_dau` | `cung_tay` | Ngủ chắn giữa đường | Vừa |
+| Gengar | 0094 | Tinh nghịch | `cung_tay` | `om_ma` | Hiện 4 giây, ẩn 2 giây | Khó |
+
+Không hiện sẵn động tác thích hay ghét. Người chơi đoán qua biểu cảm.
+
+### Biểu cảm
+
+Mỗi ô gồm **chân dung + animation**, đúng tên file trên PMDCollab.
+
+| Pokémon | `xoa_dau` | `gai_cam` | `choc_ma` | `om_ma` | `cung_tay` |
+| --- | --- | --- | --- | --- | --- |
+| Eevee | Happy + TailWhip | Joyous + Laying | Angry + Rotate | Inspired + Hop | Worried + LookUp |
+| Psyduck | Happy + Pose | Stunned + Idle | Crying + Hurt | Dizzy + Rotate | Determined + Charge |
+| Jigglypuff | Angry + Withdraw | Happy + Nod | Joyous + Hop | Inspired + Rotate | Surprised + TumbleBack |
+| Pikachu | Joyous + Hop | Happy + Nod | Surprised + Shock | Teary-Eyed + Sit | Determined + Charge |
+| Charmander | Happy + Nod | Angry + Rotate | Shouting + Attack | Teary-Eyed + Sit | Joyous + Hop |
+| Snorlax | Happy + Sleep | Joyous + Sleep | Stunned + Idle | Sigh + Idle | Angry + Stomp |
+| Gengar | Surprised + LookUp | Happy + Nod | Determined + Swing | Worried + Sink | Joyous + Hop |
+
+Khi không có động tác: chân dung Normal + Idle. Riêng Snorlax: Normal + Sleep.
+
+### Con số cân bằng
+
+Đặt tất cả trong `src/config/balance.ts` để chỉnh mà không phải tìm trong code. Riêng thời gian nghỉ 1,5 giây nằm trong `TUNING` của `src/gesture/engine.ts`.
+
+| Quy tắc | Giá trị |
+| --- | --- |
+| Tin tưởng lúc gặp | 30 trên 100 |
+| Động tác thích | +20 (Snorlax +12) |
+| Động tác bình thường | +5 |
+| Động tác ghét | −20 |
+| Nghỉ giữa hai lần tính điểm | 1,5 giây |
+| Mức được lấy bóng | 60 |
+| Tỉ lệ bắt được | tin tưởng ÷ 100 × hệ số (Dễ 1,0 · Vừa 0,85 · Khó 0,7) |
+| Ném trượt | −10 tin tưởng; dưới 60 phải làm quen lại |
+| Số bóng mỗi lần gặp | 3, hết bóng thì nó bỏ đi |
+| Con bỏ chạy quay lại sau | 20 giây |
+| Thân thiết ở nhà | từ 0 đến 100; thích +5, bình thường +2, ghét −3; mỗi 20 điểm là một tim |
+
+## 3. Sprite từ PMDCollab
+
+Kho [SpriteCollab](https://github.com/PMDCollab/SpriteCollab) có đủ 16 chân dung cảm xúc và các animation trong bảng trên cho cả 7 con. Kho này **chỉ có nhân vật**. Nền cỏ, phòng, bóng và trái tim phải tự vẽ bằng code hoặc lấy từ bộ tile miễn phí khác.
+
+### Vị trí file
+
+`XXXX` là số ở bảng 7 Pokémon.
+
+| Cần gì | Đường dẫn trong kho |
+| --- | --- |
+| Chân dung 40×40 px | `portrait/XXXX/Happy.png` |
+| Animation cả người | `sprite/XXXX/Walk-Anim.png` |
+| Kích thước và thời lượng khung hình | `sprite/XXXX/AnimData.xml` |
+| Tên người vẽ | `portrait/XXXX/credits.txt`, `sprite/XXXX/credits.txt` |
+
+Link tải trực tiếp có dạng:
+
+```text
+https://raw.githubusercontent.com/PMDCollab/SpriteCollab/master/portrait/0025/Happy.png
+```
+
+### Cách đọc spritesheet
+
+Xem thêm [mô tả định dạng](https://wiki.pmdo.pmdcollab.org/PMD_Sprite_Format).
+
+- Mỗi animation có kích thước khung riêng. Ví dụ Pikachu: Walk 32×40, Idle 40×56, Hop 40×88. Phải đọc từ `AnimData.xml`, không gán cứng một cỡ.
+- Cột là các khung hình theo thời gian. Hàng là hướng nhìn, có 8 hàng hoặc chỉ 1 hàng.
+- Thứ tự 8 hàng từ trên xuống: xuống, xuống-phải, phải, lên-phải, lên, lên-trái, trái, xuống-trái.
+- `Duration` tính theo 1/60 giây. Duration 30 là 0,5 giây.
+- Thẻ `CopyOf` nghĩa là animation đó dùng lại ảnh của animation khác.
+- Bỏ qua các file `-Offsets.png` và `-Shadow.png`.
+
+**Animation không con nào thiếu:** Idle, Walk, Sleep, Hurt, Attack, Charge, Swing, Double, Rotate, Hop. Snorlax và Psyduck có ít animation hơn các con khác. Khi đổi bảng biểu cảm cho hai con này, hãy chọn trong nhóm trên.
+
+### Ghi nguồn là bắt buộc
+
+Trang [sprites.pmdcollab.org](https://sprites.pmdcollab.org/) cho dùng miễn phí trong fangame nếu ghi tên người vẽ và không dùng cho mục đích thương mại. Giấy phép của kho là [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/).
+
+- Trong `credits.txt`, nhiều người vẽ chỉ hiện mã số Discord. Tra tên ở `credit_names.txt` tại thư mục gốc của kho, hoặc dùng chế độ Credits trên trang web để tạo sẵn danh sách.
+- Nhiều hình gốc do Chunsoft làm cho game Pokémon Mystery Dungeon. Màn Credits nên có câu: "Đồ án học tập phi thương mại. Pokémon thuộc Nintendo, Creatures, GAME FREAK."
+
+## 4. Chỗ chừa cho Teachable Machine
+
+Màn chơi không biết động tác đến từ bàn phím hay webcam. Nhờ vậy, thay nguồn động tác không ảnh hưởng đến game.
+
+```text
+KeyboardSource  (phím 1-6, dùng ngay) ──┐
+                                        ├──> GestureEngine ──> Các màn chơi
+TeachableSource (webcam, cắm sau)     ──┘    lọc độ tin cậy     chỉ nghe onPet
+                                             chống nhấp nháy    và onThrow
+                                             nhận ra cú ném
+```
+
+### Cấu trúc thư mục
+
+```text
+public/assets/pmd/        sprite tải về từ PMDCollab
+public/model/             để trống, sau này bỏ model vào đây nếu muốn chạy offline
+scripts/fetch-assets.mjs  tải sprite và đọc AnimData.xml
+src/config/pokemon.ts     7 con: thích, ghét, bảng biểu cảm
+src/config/balance.ts     các con số cân bằng
+src/config/teachable.ts   link model, để trống lúc đầu
+src/gesture/              types, engine, keyboardSource, teachableSource, index
+src/scenes/               Boot, SpriteLab, Meadow, Encounter, Home, Credits
+src/ui/                   thanh điểm, chân dung, khung webcam
+src/state/save.ts         lưu tiến trình
+```
+
+### Hai file cần giữ nguyên
+
+Chép nguyên hai file này vào dự án và không cho AI tự đổi.
+
+```ts
+// src/gesture/types.ts
+export const LABELS = [
+  'xoa_dau', 'gai_cam', 'choc_ma', 'om_ma',
+  'cung_tay', 'xoe_tay', 'khong_lam_gi',
+] as const;
+export type GestureLabel = (typeof LABELS)[number];
+
+export interface Prediction {
+  label: GestureLabel;
+  confidence: number; // 0 đến 1
+  at: number;         // performance.now()
+}
+
+export interface GestureSource {
+  start(onPrediction: (p: Prediction) => void): Promise<void>;
+  stop(): void;
+}
+```
+
+```ts
+// src/gesture/engine.ts
+import type { GestureLabel, Prediction } from './types';
+
+export const TUNING = {
+  threshold: 0.85,    // độ tin cậy tối thiểu
+  petHoldMs: 500,     // giữ bao lâu mới tính là vuốt ve
+  petCooldownMs: 1500,
+  throwHoldMs: 200,   // ném cần nhanh hơn vuốt ve
+  throwWindowMs: 1000, // từ lúc nắm tay đến lúc xòe tay
+};
+
+export class GestureEngine {
+  onPet: (label: GestureLabel) => void = () => {};
+  onThrow: () => void = () => {};
+  private mode: 'pet' | 'throw' = 'pet';
+  private current: GestureLabel = 'khong_lam_gi';
+  private since = 0;
+  private lastPetAt = -Infinity;
+  private lastFistAt = -Infinity;
+
+  setMode(mode: 'pet' | 'throw') {
+    this.mode = mode;
+    this.current = 'khong_lam_gi';
+    this.lastFistAt = -Infinity;
+  }
+
+  push(p: Prediction) {
+    const label = p.confidence >= TUNING.threshold ? p.label : 'khong_lam_gi';
+    if (label !== this.current) {
+      this.current = label;
+      this.since = p.at;
+    }
+    const held = p.at - this.since;
+    if (this.mode === 'pet') this.checkPet(label, held, p.at);
+    else this.checkThrow(label, held, p.at);
+  }
+
+  private checkPet(label: GestureLabel, held: number, at: number) {
+    if (label === 'khong_lam_gi' || label === 'xoe_tay') return;
+    if (held < TUNING.petHoldMs) return;
+    if (at - this.lastPetAt < TUNING.petCooldownMs) return;
+    this.lastPetAt = at;
+    this.onPet(label);
+  }
+
+  private checkThrow(label: GestureLabel, held: number, at: number) {
+    if (held < TUNING.throwHoldMs) return;
+    if (label === 'cung_tay') this.lastFistAt = at;
+    if (label === 'xoe_tay' && this.since - this.lastFistAt <= TUNING.throwWindowMs) {
+      this.lastFistAt = -Infinity;
+      this.onThrow();
+    }
+  }
+}
+```
+
+Chế độ `throw` chỉ bật sau khi bấm "Lấy bóng". Nhờ vậy, nắm tay lúc làm quen là cụng tay, còn nắm tay lúc ném là cầm bóng.
+
+## 5. Các bước vibe code
+
+Làm lần lượt 9 bước, mỗi bước một prompt. Chỉ sang bước sau khi phần **Kiểm tra** đạt, rồi commit. Prompt dùng được với Claude Code, Cursor hoặc công cụ tương tự.
+
+### Bước 1: Khởi tạo dự án
+
+Tạo thư mục trống, bỏ `docs/SPEC.md` vào, rồi dán:
+
+```text
+Đọc docs/SPEC.md. Tạo dự án Vite + TypeScript + Phaser 3 (phaser@3) theo đúng cấu trúc thư mục trong SPEC.
+- Canvas 480x270, pixelArt: true, phóng to theo số nguyên cho vừa màn hình.
+- Giao diện là lớp HTML/CSS đặt trên canvas, font VT323 có tiếng Việt.
+- vite.config: base './' để deploy thư mục con không lỗi.
+- Chép nguyên văn types.ts và engine.ts từ SPEC.
+- Tạo pokemon.ts và balance.ts từ các bảng trong SPEC, không tự đổi số.
+- Tạo AGENTS.md ghi luật: luôn đọc SPEC trước; không sửa types.ts và engine.ts; màn chơi không được gọi trực tiếp bàn phím để nhận động tác, webcam hay Teachable Machine; mọi con số cân bằng nằm trong src/config, trừ TUNING trong engine.ts.
+Chưa làm gameplay. Chỉ cần màn Boot hiện tên game.
+```
+
+**Kiểm tra:** `npm run dev` mở được, chữ có dấu hiện đúng, `npm run build` không lỗi.
+
+### Bước 2: Tải sprite
+
+```text
+Đọc docs/SPEC.md. Viết scripts/fetch-assets.mjs (Node 18+, không cài thêm thư viện nếu được).
+- Với 7 Pokémon trong SPEC, tải từ https://raw.githubusercontent.com/PMDCollab/SpriteCollab/master/
+- Chân dung: Normal và mọi cảm xúc có trong bảng biểu cảm của con đó.
+- Animation: Idle, Walk, Sleep, Hurt, Hop, Rotate và mọi animation trong bảng biểu cảm, chỉ lấy file -Anim.png.
+- Đọc AnimData.xml, xử lý CopyOf, ghi public/assets/pmd/manifest.json gồm: frameWidth, frameHeight, durations, số cột, số hàng (tính từ kích thước ảnh PNG).
+- Tải credits.txt của sprite và portrait từng con, cùng credit_names.txt ở gốc kho. Ghi public/assets/pmd/credits.json với tên người vẽ đã tra từ mã Discord.
+- File nào thiếu thì in rõ tên và thoát với mã lỗi, không bỏ qua âm thầm.
+Thêm lệnh npm run assets.
+```
+
+**Kiểm tra:** chạy `npm run assets` không báo thiếu file. Mở `manifest.json`, Pikachu Walk phải là 32×40, 4 cột, 8 hàng. Commit luôn ảnh vào repo để lúc demo không phụ thuộc mạng.
+
+### Bước 3: Phòng thử sprite
+
+```text
+Đọc docs/SPEC.md. Làm scene SpriteLab, mở bằng ?lab=1.
+- Chọn Pokémon, animation và hướng (8 hướng) bằng nút.
+- Phát animation đúng durations trong manifest (đơn vị 1/60 giây).
+- Hiện chân dung bên cạnh, có nút cho từng động tác để xem cặp chân dung + animation trong bảng biểu cảm.
+- Viết hàm dùng chung playAnim(sprite, pokemonId, animName, direction). Animation chỉ có 1 hàng thì bỏ qua hướng. Thiếu animation thì dùng Idle và console.warn.
+- Canh sprite theo tâm khung để đổi animation khác cỡ không bị giật vị trí.
+```
+
+**Kiểm tra:** bấm đủ 7 con × 5 động tác. Hướng "phải" phải nhìn sang phải. Biểu cảm nào không hợp thì sửa trong `pokemon.ts` và trong bảng của SPEC ngay ở bước này.
+
+### Bước 4: Nguồn động tác tạm
+
+```text
+Đọc docs/SPEC.md. Làm phần nhập động tác theo SPEC.
+- keyboardSource.ts: implement GestureSource. Giữ phím 1-6 hoặc giữ nút trên màn hình thì phát Prediction mỗi 100 ms với confidence 1; không giữ gì thì phát khong_lam_gi.
+- src/config/teachable.ts: export const TEACHABLE = { modelUrl: '' }.
+- src/gesture/index.ts: hàm createGestureSource(). modelUrl trống thì trả về KeyboardSource. Để sẵn nhánh cho TeachableSource, hiện tại ném lỗi "Chưa cài TeachableSource".
+- Nếu tạo nguồn webcam hoặc start() bị lỗi, gọi stop() rồi tự chuyển về KeyboardSource và hiện thông báo.
+- UI góc phải dưới: khung 160x160 có id webcam-slot, ghi "Chưa có model, đang dùng bàn phím". Bên dưới hiện nhãn hiện tại và thanh độ tin cậy.
+- Viết test bằng vitest cho GestureEngine: giữ 400 ms không tính; giữ 2500 ms tính 2 lần; confidence 0.7 không tính; nắm rồi xòe thì ném; nắm, chờ 1,5 giây rồi xòe thì không ném; chỉ xòe thì không ném.
+```
+
+**Kiểm tra:** 6 test đều đạt. Giữ phím 1, nhãn hiện `xoa_dau`.
+
+### Bước 5: Màn Ở nhà
+
+```text
+Đọc docs/SPEC.md. Làm scene Home.
+- Phòng pixel top-down vẽ bằng code: sàn gỗ, thảm, cửa sổ, giường. Không dùng ảnh ngoài.
+- Pokémon đã bắt đi lại trong phòng bằng Walk, thỉnh thoảng đứng Idle.
+- Bấm vào một con để chọn: nó ra giữa thảm, quay mặt xuống, hiện chân dung phóng 3 lần, tên và số tim.
+- engine.onPet: đổi chân dung + animation theo bảng biểu cảm trong 2 giây rồi về bình thường. Cộng trừ thân thiết theo balance.ts. Hiệu ứng: tim khi thích, dấu giận khi ghét, nốt nhạc khi bình thường, vẽ pixel bằng code.
+- ?debug=1 thì có sẵn cả 7 con.
+- Nút "Ra đồng cỏ".
+```
+
+**Kiểm tra:** mở `?debug=1`, vuốt từng con bằng phím 1 đến 5, mỗi động tác ra biểu cảm khác nhau. Đến đây nhóm đã có bản demo được.
+
+### Bước 6: Màn Đồng cỏ
+
+```text
+Đọc docs/SPEC.md. Làm scene Meadow.
+- Nền cỏ pixel vẽ bằng code: cỏ, hoa, bụi rậm, cây, đường mòn. Dùng seed cố định để bản đồ không đổi mỗi lần tải.
+- 7 con hoang dã di chuyển theo cột "Ngoài đồng cỏ" trong SPEC. Con đã bắt không xuất hiện nữa.
+- Con thấp hơn trên màn hình vẽ đè lên con cao hơn (depth theo y). Không đi ra ngoài biên hay xuyên qua cây.
+- Rê chuột thì hiện tên, bấm thì chuyển sang scene Encounter với con đó. Gengar lúc ẩn không bấm được.
+- Góc trên hiện "Đã thu phục x/7" và nút "Về nhà".
+```
+
+**Kiểm tra:** 7 con di chuyển khác nhau, không con nào kẹt hoặc biến mất ngoài biên sau 2 phút.
+
+### Bước 7: Làm quen và ném bóng
+
+```text
+Đọc docs/SPEC.md. Làm scene Encounter theo SPEC, dùng máy trạng thái: petting, aiming, throwing, shaking, caught, escaped.
+- petting: engine.setMode('pet'). Thanh tin tưởng bắt đầu từ 30. Mỗi onPet đổi biểu cảm và cộng trừ theo balance.ts. Không hiện chữ thích hay ghét.
+- Tin tưởng từ 60: sáng nút "Lấy bóng" (phím B). Bấm thì sang aiming và engine.setMode('throw').
+- aiming: hướng dẫn "Nắm tay rồi xòe tay để ném". Có nút quay lại vuốt ve.
+- onThrow: bóng bay theo đường cong, con vật thu vào bóng, bóng lắc 3 lần rồi ra kết quả theo công thức trong SPEC.
+- Thành công: ăn mừng, thêm vào bộ sưu tập, nút "Về nhà". Trượt: trừ 10 tin tưởng, trừ 1 bóng; dưới 60 thì về petting.
+- Tin tưởng về 0 hoặc hết 3 bóng: nó chạy khỏi màn hình, 20 giây sau mới xuất hiện lại ở đồng cỏ.
+- Trong throwing và shaking phải bỏ qua mọi động tác.
+- Rời màn thì đặt lại onPet, onThrow và engine.setMode('pet').
+- Tách công thức tin tưởng và tỉ lệ bắt thành hàm thuần, viết test.
+Bóng vẽ pixel bằng code.
+```
+
+**Kiểm tra:** với bàn phím, giữ 5 rồi nhanh chóng giữ 6 để ném. Thử đủ ba kết cục: bắt được, trượt, bỏ chạy. Thử Snorlax (tăng chậm) và Charmander (thích cụng tay).
+
+### Bước 8: Lưu tiến trình, âm thanh, Credits
+
+```text
+Đọc docs/SPEC.md rồi làm các phần sau.
+- save.ts: lưu bộ sưu tập và thân thiết vào localStorage, bọc try/catch, có số phiên bản. Nút "Chơi lại từ đầu" có hỏi xác nhận bằng hộp thoại trong game.
+- Âm thanh 8-bit tạo bằng Web Audio: vuốt thích, vuốt ghét, ném, lắc, bắt được. Có nút tắt tiếng. Không dùng nhạc hay tiếng kêu từ game gốc.
+- Màn Credits đọc credits.json, liệt kê người vẽ theo từng Pokémon, link https://sprites.pmdcollab.org và giấy phép CC BY-NC 4.0, kèm câu phi thương mại trong SPEC.
+- Màn mở đầu: Bắt đầu, Hướng dẫn động tác, Credits.
+- Thu phục đủ 7 con thì hiện màn chúc mừng.
+```
+
+**Kiểm tra:** tải lại trang không mất tiến trình. Credits có đủ 7 con.
+
+### Bước 9: Đưa lên mạng
+
+```text
+Thêm GitHub Actions build và deploy lên GitHub Pages khi push vào main. Chạy test trước khi deploy. Kiểm tra mọi đường dẫn asset dùng import.meta.env.BASE_URL.
+```
+
+**Kiểm tra:** mở link trên máy khác, ảnh hiện đủ. Link phải là `https`, vì trình duyệt chỉ cho dùng webcam trên `https` hoặc `localhost`.
+
+## 6. Nhúng Teachable Machine sau này
+
+Khi có model, nhóm chỉ thêm một file, mở nhánh đã chừa sẵn và điền một link.
+
+1. Trên Teachable Machine, chọn **Image Project**, loại Standard. Tạo đúng 7 class với tên ở bảng Động tác, viết thường, có gạch dưới.
+2. Thu khoảng 200–300 ảnh mỗi class, đủ các thành viên, đổi nền, ánh sáng và tay trái/phải. Giữ riêng ảnh của một người để test.
+3. Train, chọn **Export Model**, mục **Tensorflow.js**, rồi **Upload my model**. Chép link dạng `https://teachablemachine.withgoogle.com/models/MA_MODEL/`.
+4. Tạo file `src/gesture/teachableSource.ts` bên dưới.
+5. Trong `src/gesture/index.ts`, import `TeachableSource` và thay dòng ném lỗi bằng:
+
+   ```ts
+   return new TeachableSource(TEACHABLE.modelUrl, document.getElementById('webcam-slot')!);
+   ```
+
+6. Dán link vào `modelUrl` trong `src/config/teachable.ts`.
+
+```ts
+// src/gesture/teachableSource.ts
+import { LABELS } from './types';
+import type { GestureLabel, GestureSource, Prediction } from './types';
+
+const SCRIPTS = [
+  'https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.3.1/dist/tf.min.js',
+  'https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8.3/dist/teachablemachine-image.min.js',
+];
+
+function loadScript(src: string): Promise<void> {
+  if (document.querySelector(`script[src="${src}"]`)) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = src;
+    s.onload = () => resolve();
+    s.onerror = () => { s.remove(); reject(new Error(`Không tải được ${src}`)); };
+    document.head.appendChild(s);
+  });
+}
+
+export class TeachableSource implements GestureSource {
+  private webcam: any;
+  private running = false;
+  private modelUrl: string;
+  private container: HTMLElement;
+
+  constructor(modelUrl: string, container: HTMLElement) {
+    this.modelUrl = modelUrl;
+    this.container = container;
+  }
+
+  async start(onPrediction: (p: Prediction) => void) {
+    for (const src of SCRIPTS) await loadScript(src);
+    const tmImage = (window as any).tmImage;
+    const base = this.modelUrl.replace(/\/?$/, '/');
+    const model = await tmImage.load(base + 'model.json', base + 'metadata.json');
+
+    const names: string[] = model.getClassLabels();
+    const missing = LABELS.filter((l) => !names.includes(l));
+    if (missing.length) throw new Error(`Model thiếu nhãn: ${missing.join(', ')}`);
+
+    this.webcam = new tmImage.Webcam(224, 224, true); // true = lật như gương
+    await this.webcam.setup();
+    await this.webcam.play();
+    this.container.replaceChildren(this.webcam.canvas);
+    this.running = true;
+
+    const loop = async () => {
+      if (!this.running) return;
+      this.webcam.update();
+      const result: { className: string; probability: number }[] =
+        await model.predict(this.webcam.canvas);
+      if (!this.running) return;
+      const best = result.reduce((a, b) => (b.probability > a.probability ? b : a));
+      onPrediction({
+        label: best.className as GestureLabel,
+        confidence: best.probability,
+        at: performance.now(),
+      });
+      setTimeout(loop, 80); // khoảng 10 lần mỗi giây
+    };
+    loop();
+  }
+
+  stop() {
+    this.running = false;
+    this.webcam?.stop();
+    this.container.replaceChildren();
+  }
+}
+```
+
+File này dùng thư viện chính thức [@teachablemachine/image](https://npmjs.com/package/@teachablemachine/image). Phần code đã qua kiểm tra kiểu TypeScript, nhưng chưa chạy với model thật vì nhóm chưa có model.
+
+**Chạy không cần mạng:** khi export, chọn **Download** thay vì Upload, giải nén vào `public/model/` và đặt `modelUrl: './model/'`. Hai script CDN cũng cần tải về và đổi đường dẫn.
+
+**Chỉnh sau khi gắn model:** sửa trong `TUNING` của `engine.ts`. Đây là ngoại lệ duy nhất của luật không sửa file này.
+
+| Hiện tượng | Chỉnh |
+| --- | --- |
+| Biểu cảm nhảy loạn | Tăng `threshold` lên 0,9 hoặc `petHoldMs` lên 700 |
+| Làm đúng mà game không nhận | Giảm `threshold` xuống 0,75, sau đó thu thêm ảnh |
+| Ném hay bị hụt | Tăng `throwWindowMs` lên 1500 |
+| Nhầm `xoa_dau` với `xoe_tay` | Thu thêm ảnh cho hai class này, không chỉnh số |
+
+## 7. Lỗi hay gặp và checklist demo
+
+| Lỗi | Nguyên nhân thường gặp | Câu nhắc AI |
+| --- | --- | --- |
+| Sprite bị cắt đôi hoặc trượt khung | Dùng chung một cỡ khung | "Đọc frameWidth và frameHeight từ manifest cho từng animation" |
+| Hình bị mờ | Trình duyệt làm mịn ảnh | "Bật pixelArt và image-rendering: pixelated, chỉ phóng theo số nguyên" |
+| Chạy máy mình được, lên mạng mất ảnh | Đường dẫn bắt đầu bằng `/` | "Dùng import.meta.env.BASE_URL" |
+| Một lần vuốt tính điểm nhiều lần | Đổi màn nhưng không gỡ sự kiện cũ | "Khi scene shutdown, đặt lại onPet và onThrow" |
+| AI sửa lan sang phần đang chạy tốt | Prompt quá rộng | "Chỉ sửa file X, giải thích nguyên nhân trước khi sửa" |
+
+### Trước khi demo
+
+- [ ] Chơi trọn vẹn từ đồng cỏ đến ở nhà trên đúng máy sẽ demo
+- [ ] Trình duyệt đã được cấp quyền webcam
+- [ ] Ánh sáng và nền ở chỗ demo đã thử với model
+- [ ] Bàn phím vẫn chơi được nếu webcam hỏng
+- [ ] Có bản lưu đã bắt vài con, hoặc mở `?debug=1` để vào thẳng màn Ở nhà
+- [ ] Màn Credits đủ tên người vẽ

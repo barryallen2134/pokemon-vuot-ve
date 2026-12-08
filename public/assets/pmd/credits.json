@@ -1,0 +1,391 @@
+{
+  "site": "https://sprites.pmdcollab.org/",
+  "repo": "https://github.com/PMDCollab/SpriteCollab",
+  "license": "CC BY-NC 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-nc/4.0/",
+  "pokemon": [
+    {
+      "id": "eevee",
+      "name": "Eevee",
+      "dex": "0133",
+      "sprite": [
+        {
+          "name": "CHUNSOFT",
+          "contact": "https://www.spike-chunsoft.com/",
+          "items": [
+            "Walk",
+            "TailWhip",
+            "Sleep",
+            "Hurt",
+            "Idle",
+            "Hop",
+            "Rotate",
+            "LookUp",
+            "Laying"
+          ],
+          "licenses": [
+            "Unspecified"
+          ]
+        }
+      ],
+      "portrait": [
+        {
+          "name": "CHUNSOFT",
+          "contact": "https://www.spike-chunsoft.com/",
+          "items": [
+            "Normal",
+            "Happy",
+            "Angry",
+            "Worried",
+            "Joyous",
+            "Inspired"
+          ],
+          "licenses": [
+            "Unspecified"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "psyduck",
+      "name": "Psyduck",
+      "dex": "0054",
+      "sprite": [
+        {
+          "name": "CHUNSOFT",
+          "contact": "https://www.spike-chunsoft.com/",
+          "items": [
+            "Idle",
+            "Walk",
+            "Sleep",
+            "Hurt",
+            "Charge",
+            "Rotate",
+            "Hop",
+            "Pose"
+          ],
+          "licenses": [
+            "Unspecified"
+          ]
+        }
+      ],
+      "portrait": [
+        {
+          "name": "CHUNSOFT",
+          "contact": "https://www.spike-chunsoft.com/",
+          "items": [
+            "Normal",
+            "Happy",
+            "Crying"
+          ],
+          "licenses": [
+            "Unspecified"
+          ]
+        },
+        {
+          "name": "Felis-Licht",
+          "contact": "https://www.deviantart.com/felis-licht/",
+          "items": [
+            "Stunned",
+            "Dizzy",
+            "Determined"
+          ],
+          "licenses": [
+            "PMDCollab_2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "jigglypuff",
+      "name": "Jigglypuff",
+      "dex": "0039",
+      "sprite": [
+        {
+          "name": "CHUNSOFT",
+          "contact": "https://www.spike-chunsoft.com/",
+          "items": [
+            "Walk",
+            "Withdraw",
+            "Sleep",
+            "Hurt",
+            "Idle",
+            "Hop",
+            "Rotate"
+          ],
+          "licenses": [
+            "Unspecified"
+          ]
+        },
+        {
+          "name": "JFain",
+          "contact": null,
+          "items": [
+            "Nod",
+            "TumbleBack"
+          ],
+          "licenses": [
+            "CC_BY-NC_4"
+          ]
+        }
+      ],
+      "portrait": [
+        {
+          "name": "CHUNSOFT",
+          "contact": "https://www.spike-chunsoft.com/",
+          "items": [
+            "Normal"
+          ],
+          "licenses": [
+            "Unspecified"
+          ]
+        },
+        {
+          "name": "Mojo",
+          "contact": null,
+          "items": [
+            "Angry",
+            "Happy",
+            "Inspired",
+            "Joyous",
+            "Normal",
+            "Surprised"
+          ],
+          "licenses": [
+            "PMDCollab_1"
+          ]
+        },
+        {
+          "name": "Emboarger",
+          "contact": null,
+          "items": [
+            "Happy",
+            "Joyous",
+            "Normal"
+          ],
+          "licenses": [
+            "PMDCollab_1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pikachu",
+      "name": "Pikachu",
+      "dex": "0025",
+      "sprite": [
+        {
+          "name": "CHUNSOFT",
+          "contact": "https://www.spike-chunsoft.com/",
+          "items": [
+            "Walk",
+            "Shock",
+            "Sleep",
+            "Hurt",
+            "Idle",
+            "Hop",
+            "Charge",
+            "Rotate",
+            "Nod",
+            "Sit"
+          ],
+          "licenses": [
+            "Unspecified"
+          ]
+        }
+      ],
+      "portrait": [
+        {
+          "name": "CHUNSOFT",
+          "contact": "https://www.spike-chunsoft.com/",
+          "items": [
+            "Determined",
+            "Happy",
+            "Joyous",
+            "Normal",
+            "Surprised",
+            "Teary-Eyed"
+          ],
+          "licenses": [
+            "Unspecified"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "charmander",
+      "name": "Charmander",
+      "dex": "0004",
+      "sprite": [
+        {
+          "name": "CHUNSOFT",
+          "contact": "https://www.spike-chunsoft.com/",
+          "items": [
+            "Walk",
+            "Attack",
+            "Sleep",
+            "Hurt",
+            "Idle",
+            "Hop",
+            "Rotate",
+            "Nod",
+            "Sit"
+          ],
+          "licenses": [
+            "Unspecified"
+          ]
+        }
+      ],
+      "portrait": [
+        {
+          "name": "CHUNSOFT",
+          "contact": "https://www.spike-chunsoft.com/",
+          "items": [
+            "Angry",
+            "Happy",
+            "Joyous",
+            "Normal",
+            "Shouting",
+            "Teary-Eyed"
+          ],
+          "licenses": [
+            "Unspecified"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "snorlax",
+      "name": "Snorlax",
+      "dex": "0143",
+      "sprite": [
+        {
+          "name": "CHUNSOFT",
+          "contact": "https://www.spike-chunsoft.com/",
+          "items": [
+            "Walk",
+            "Stomp",
+            "Sleep",
+            "Hurt",
+            "Idle",
+            "Hop",
+            "Rotate"
+          ],
+          "licenses": [
+            "Unspecified"
+          ]
+        }
+      ],
+      "portrait": [
+        {
+          "name": "CHUNSOFT",
+          "contact": "https://www.spike-chunsoft.com/",
+          "items": [
+            "Normal"
+          ],
+          "licenses": [
+            "Unspecified"
+          ]
+        },
+        {
+          "name": "NOLASMOR",
+          "contact": null,
+          "items": [
+            "Joyous",
+            "Happy",
+            "Sigh",
+            "Stunned",
+            "Angry"
+          ],
+          "licenses": [
+            "PMDCollab_2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gengar",
+      "name": "Gengar",
+      "dex": "0094",
+      "sprite": [
+        {
+          "name": "CHUNSOFT",
+          "contact": "https://www.spike-chunsoft.com/",
+          "items": [
+            "Idle",
+            "Walk",
+            "Sleep",
+            "Hurt",
+            "Swing",
+            "Rotate",
+            "Hop"
+          ],
+          "licenses": [
+            "Unspecified"
+          ]
+        },
+        {
+          "name": "Emboarger",
+          "contact": null,
+          "items": [
+            "Nod",
+            "LookUp",
+            "Sink"
+          ],
+          "licenses": [
+            "PMDCollab_1"
+          ]
+        }
+      ],
+      "portrait": [
+        {
+          "name": "CHUNSOFT",
+          "contact": "https://www.spike-chunsoft.com/",
+          "items": [
+            "Normal",
+            "Happy",
+            "Surprised"
+          ],
+          "licenses": [
+            "Unspecified"
+          ]
+        },
+        {
+          "name": "Some_Shinx",
+          "contact": null,
+          "items": [
+            "Surprised"
+          ],
+          "licenses": [
+            "CC_BY-NC_4"
+          ]
+        },
+        {
+          "name": "PhillipsYoung",
+          "contact": "https://twitter.com/PhilliYoung196",
+          "items": [
+            "Joyous",
+            "Surprised",
+            "Worried",
+            "Determined"
+          ],
+          "licenses": [
+            "CC_BY-NC_4"
+          ]
+        },
+        {
+          "name": "baronessfaron",
+          "contact": null,
+          "items": [
+            "Joyous",
+            "Worried",
+            "Determined"
+          ],
+          "licenses": [
+            "CC_BY-NC_4"
+          ]
+        }
+      ]
+    }
+  ]
+}
