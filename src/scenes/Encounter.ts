@@ -5,7 +5,8 @@ import { engine, ensureGestureInput, setGesturePanelVisible } from '../gesture';
 import type { GestureLabel } from '../gesture/types';
 import { afterMiss, applyTrust, canTakeBall, reactionTo, rollCatch, trustDelta } from '../logic/rules';
 import { Actor } from '../sprites/actor';
-import { ENCOUNTER_MOUND, GROUND_TOP, WORLD_PIXEL } from '../sprites/meadowArt';
+import { GROUND_TOP, WORLD_PIXEL } from '../sprites/meadowArt';
+import { ENCOUNTER_HAND, ENCOUNTER_SPOT } from '../config/encounterLayout';
 import { MEADOW_LAYOUT } from '../config/meadowLayout';
 import { SCALE, VIEW, spriteY } from '../config/view';
 import { SHADOW_ALPHA, hex } from '../config/palette';
@@ -21,11 +22,11 @@ import { icon, muteButton, portrait, scoreBar } from '../ui/hud';
 
 type State = 'petting' | 'aiming' | 'throwing' | 'shaking' | 'caught' | 'escaped';
 
-/** Chỗ Pokémon đứng (x, groundY) trên ụ cỏ và chỗ tay cầm bóng. */
-const SPOT = { x: ENCOUNTER_MOUND.x, y: ENCOUNTER_MOUND.y };
-const HAND = { x: VIEW.width / 2, y: 488 };
+/** Chỗ Pokémon đứng (x, groundY) trên ụ cỏ và chỗ tay cầm bóng (docs/FIX-ENCOUNTER.md). */
+const SPOT = ENCOUNTER_SPOT;
+const HAND = { x: ENCOUNTER_HAND.x, y: ENCOUNTER_HAND.y };
 /** Mặt đất dưới tay cầm bóng (bóng đổ của bóng bắt đầu từ đây). */
-const HAND_GROUND = 532;
+const HAND_GROUND = ENCOUNTER_HAND.groundY;
 /** Cỡ phóng Pokémon (số nguyên). */
 const S = SCALE.encounter;
 /** Cỡ phóng hiệu ứng pixel. */
@@ -131,7 +132,7 @@ export class EncounterScene extends Phaser.Scene {
     far('meadow:hills', -240, -120, 1);
     this.add.image(0, GROUND_TOP, 'encounter:ground').setOrigin(0).setScale(G).setDepth(-100);
     // Vài cây bụi phía xa, không lệch theo chuột vì đứng trên mặt đất
-    for (const t of [{ x: 96, y: 236, k: 'obj:tree0' }, { x: 860, y: 240, k: 'obj:tree1' }, { x: 210, y: 252, k: 'obj:bush' }, { x: 760, y: 256, k: 'obj:bush' }]) {
+    for (const t of [{ x: 96, y: 290, k: 'obj:tree0' }, { x: 850, y: 290, k: 'obj:tree1' }, { x: 230, y: 300, k: 'obj:bush' }, { x: 730, y: 304, k: 'obj:bush' }]) {
       const tree = t.k !== 'obj:bush';
       this.add.image(t.x, t.y, t.k).setOrigin(0.5, tree ? 52 / 54 : 18 / 20).setScale(3).setDepth(t.y);
     }
@@ -270,7 +271,8 @@ export class EncounterScene extends Phaser.Scene {
     const a = this.actor;
     const p0 = { x: ball.x, y: ball.y };
     const target = { x: a.x, y: a.centerY() };
-    const ctrl = { x: (p0.x + target.x) / 2 - 100, y: 60 };
+    // Bóng bay từ góc phải dưới vào Pokémon, đỉnh đường cong ở y = 60
+    const ctrl = { x: (p0.x + target.x) / 2, y: 60 };
     this.tweens.addCounter({
       from: 0,
       to: 1,

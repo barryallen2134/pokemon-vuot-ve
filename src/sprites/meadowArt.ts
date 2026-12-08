@@ -5,6 +5,7 @@ import type Phaser from 'phaser';
 import { MEADOW_LAYOUT as L, inPond, type Block } from '../config/meadowLayout';
 import { PALETTE as P, SHADOW_ALPHA } from '../config/palette';
 import { VIEW, WORLD } from '../config/view';
+import { ENCOUNTER_SPOT } from '../config/encounterLayout';
 import { ellipse, makeCanvas, mulberry32, rect, type Ctx } from './backdrops';
 
 /** Mỗi điểm ảnh của nền đồng cỏ rộng 4 px trên canvas. */
@@ -318,8 +319,8 @@ function drawBlock(ctx: Ctx, b: Block, row: (y: number) => number) {
 // Mặt đất màn Làm quen: cỏ cùng phong cách đồng cỏ và một ụ cỏ tròn ở giữa
 // ---------------------------------------------------------------------------
 
-/** Ụ cỏ: tâm mặt trên, bán kính, chiều cao mặt trước (px). Pokémon đứng ở groundY = y. */
-export const ENCOUNTER_MOUND = { x: VIEW.width / 2, y: 400, rx: 168, ry: 40, face: 24 };
+/** Ụ cỏ: tâm mặt trên (lấy từ ENCOUNTER_SPOT), bán kính, chiều cao mặt trước (px). Pokémon đứng ở groundY = y. */
+export const ENCOUNTER_MOUND = { x: ENCOUNTER_SPOT.x, y: ENCOUNTER_SPOT.y, rx: 168, ry: 40, face: 24 };
 
 function drawEncounterGround(): HTMLCanvasElement {
   const w = VIEW.width / G;
