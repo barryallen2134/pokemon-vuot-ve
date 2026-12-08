@@ -3,7 +3,7 @@ import { BALANCE } from '../config/balance';
 import { POKEMON, POKEMON_IDS, expressionFor, getPokemon, type PokemonId } from '../config/pokemon';
 import { FURNITURE, ROOM_LAYOUT as R, onFurniture, onRug, rugCenter } from '../config/roomLayout';
 import { SCALE } from '../config/view';
-import { engine, ensureGestureInput, setGesturePanelCovered, setGesturePanelVisible } from '../gesture';
+import { engine, ensureGestureInput, setGesturePanelCovered, setGesturePanelMode, setGesturePanelVisible } from '../gesture';
 import type { GestureLabel } from '../gesture/types';
 import { applyFriendship, friendshipDelta, reactionTo } from '../logic/rules';
 import { Actor, pickNearest } from '../sprites/actor';
@@ -66,6 +66,7 @@ export class HomeScene extends Phaser.Scene {
     });
 
     void ensureGestureInput();
+    setGesturePanelMode('pet');
     setGesturePanelVisible(true);
     engine.setMode('pet');
     engine.onPet = (label) => this.onPet(label);

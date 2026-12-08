@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { BALANCE } from '../config/balance';
 import { DIFFICULTY_NAMES, POKEMON, expressionFor, isPokemonId, type PokemonId } from '../config/pokemon';
-import { engine, ensureGestureInput, setGesturePanelCovered, setGesturePanelVisible } from '../gesture';
+import { engine, ensureGestureInput, setGesturePanelCovered, setGesturePanelMode, setGesturePanelVisible } from '../gesture';
 import type { GestureLabel } from '../gesture/types';
 import { afterMiss, applyTrust, canTakeBall, reactionTo, rollCatch, trustDelta } from '../logic/rules';
 import { Actor } from '../sprites/actor';
@@ -126,6 +126,7 @@ export class EncounterScene extends Phaser.Scene {
       engine.onThrow = () => {};
       engine.setMode('pet');
       setGesturePanelCovered(false);
+      setGesturePanelMode('pet');
       setGesturePanelVisible(false);
       kb?.off('keydown-B');
       kb?.off('keydown-ESC');
@@ -203,6 +204,7 @@ export class EncounterScene extends Phaser.Scene {
         ? { title: `${name} tin bạn rồi!`, text: 'Lấy bóng ngay, hoặc vuốt ve thêm để dễ bắt hơn.', actions: [ballBtn] }
         : { text: `Thử các động tác và xem biểu cảm của ${name} để đoán bạn ấy thích gì.`, actions: [ballBtn] };
       this.setLeave('on');
+      setGesturePanelMode('pet');
     } else if (s === 'aiming') {
       this.showHandBall();
       msg = {
@@ -211,9 +213,11 @@ export class EncounterScene extends Phaser.Scene {
         actions: [h('button', { class: 'btn ghost', onclick: () => this.backToPetting(), title: 'Phím Esc' }, 'Quay lại (Esc)')],
       };
       this.setLeave('on');
+      setGesturePanelMode('throw');
     } else if (s === 'throwing' || s === 'shaking') {
       msg = { title: s === 'throwing' ? 'Ném!' : 'Hồi hộp quá...', actions: [] };
       this.setLeave('off');
+      setGesturePanelMode('idle');
     }
     this.stateMsg = msg;
     this.setMessage({ ...msg, wide: false });

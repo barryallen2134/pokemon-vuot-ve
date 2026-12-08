@@ -455,3 +455,4 @@ body.dock-panel .kb-btn { font-size: 20px; padding: 4px 2px 2px; }
 #gesture-panel[data-mode='throw'] .kb-btn:not([data-label='cung_tay'], [data-label='xoe_tay']) { opacity: 0.35; }
 #gesture-panel[data-mode='throw'] .kb-btn[data-label='cung_tay'],
 #gesture-panel[data-mode='throw'] .kb-btn[data-label='xoe_tay'] { background: var(--p-ui-primary); }
+#gesture-panel[data-mode='idle'] .kb-btn { opacity: 0.35; }

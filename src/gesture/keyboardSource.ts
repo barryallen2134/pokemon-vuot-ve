@@ -1,20 +1,12 @@
 // Nguồn động tác tạm: giữ phím 1–6 hoặc giữ nút trên màn hình.
 // Phát Prediction mỗi 100 ms với confidence 1; không giữ gì thì phát khong_lam_gi.
 import type { GestureLabel, GestureSource, Prediction } from './types';
+import { GESTURE_NAMES } from './labels';
 
 /** Phím 1–6 theo bảng Động tác trong SPEC. */
 export const KEY_ORDER: readonly GestureLabel[] = [
   'xoa_dau', 'gai_cam', 'choc_ma', 'om_ma', 'cung_tay', 'xoe_tay',
 ];
-
-const SHORT_NAMES: Record<string, string> = {
-  xoa_dau: 'Xoa đầu',
-  gai_cam: 'Gãi cằm',
-  choc_ma: 'Chọc má',
-  om_ma: 'Ôm má',
-  cung_tay: 'Cụng tay',
-  xoe_tay: 'Xòe tay',
-};
 
 function labelFromKey(e: KeyboardEvent): GestureLabel | null {
   const m = e.code.match(/^(?:Digit|Numpad)([1-6])$/) ?? e.key.match(/^([1-6])$/);
@@ -91,15 +83,16 @@ export class KeyboardSource implements GestureSource {
     if (!this.container) return;
     const note = document.createElement('div');
     note.className = 'kb-note';
-    note.textContent = 'Chưa có model, đang dùng bàn phím';
+    note.textContent = 'Giữ phím hoặc giữ nút';
     const grid = document.createElement('div');
     grid.className = 'kb-grid';
     KEY_ORDER.forEach((label, i) => {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'kb-btn';
-      b.textContent = `${i + 1} ${SHORT_NAMES[label]}`;
-      b.title = `Giữ phím ${i + 1}: ${label}`;
+      b.dataset.label = label;
+      b.textContent = `${i + 1} ${GESTURE_NAMES[label]}`;
+      b.title = `Giữ phím ${i + 1}: ${GESTURE_NAMES[label]}`;
       b.addEventListener('pointerdown', (e) => {
         e.preventDefault();
         b.setPointerCapture(e.pointerId);

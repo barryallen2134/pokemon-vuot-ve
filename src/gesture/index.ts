@@ -7,6 +7,8 @@ import { TEACHABLE } from '../config/teachable';
 import { toast } from '../ui/dom';
 import { relayout } from '../ui/stage';
 import { ENCOUNTER_UI } from '../config/encounterLayout';
+import { params } from '../state/params';
+import { GESTURE_NAMES } from './labels';
 
 export const engine = new GestureEngine();
 
@@ -73,7 +75,12 @@ function updatePanel(p: Prediction) {
   lastConf = conf;
   const label = document.getElementById('gp-label');
   const bar = document.getElementById('gp-conf');
-  if (label) label.textContent = `${p.label} ${conf}%`;
+  if (label) {
+    // Người chơi thấy tên tiếng Việt; phòng thử sprite thấy nhãn gốc và độ tin cậy để kiểm tra model
+    if (params.lab) label.textContent = `${p.label} ${conf}%`;
+    else if (p.label === 'khong_lam_gi') label.textContent = GESTURE_NAMES.khong_lam_gi;
+    else label.textContent = source && !(source instanceof KeyboardSource) ? `${GESTURE_NAMES[p.label]} ${conf}%` : GESTURE_NAMES[p.label];
+  }
   if (bar) {
     bar.style.width = `${conf}%`;
     bar.classList.toggle('ok', p.confidence >= TUNING.threshold && p.label !== 'khong_lam_gi');
@@ -99,6 +106,12 @@ export function setGesturePanelVisible(visible: boolean, placement: 'side' | 'do
     panel.style.setProperty('--gh', `${g.h}px`);
   }
   relayout();
+}
+
+/** Làm mờ các nút động tác không dùng ở bước hiện tại: vuốt ve, ném, hoặc đang chờ (mờ hết). */
+export function setGesturePanelMode(mode: 'pet' | 'throw' | 'idle') {
+  const panel = document.getElementById('gesture-panel');
+  if (panel) panel.dataset.mode = mode;
 }
 
 /** Tạm che khung khi có hộp thoại lớn (Album) mà không đổi bố cục canvas. */
