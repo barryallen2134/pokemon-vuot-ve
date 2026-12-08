@@ -6,7 +6,7 @@ import type { GestureLabel } from '../gesture/types';
 import { afterMiss, applyTrust, canTakeBall, reactionTo, rollCatch, trustDelta } from '../logic/rules';
 import { Actor } from '../sprites/actor';
 import { GROUND_TOP, WORLD_PIXEL } from '../sprites/meadowArt';
-import { ENCOUNTER_HAND, ENCOUNTER_SPOT } from '../config/encounterLayout';
+import { ENCOUNTER_HAND, ENCOUNTER_SPOT, ENCOUNTER_UI, type Rect } from '../config/encounterLayout';
 import { MEADOW_LAYOUT } from '../config/meadowLayout';
 import { SCALE, VIEW, spriteY } from '../config/view';
 import { SHADOW_ALPHA, hex } from '../config/palette';
@@ -60,6 +60,7 @@ export class EncounterScene extends Phaser.Scene {
     trust: ReturnType<typeof scoreBar>;
     trustText: HTMLElement;
     balls: HTMLElement;
+    leave: HTMLButtonElement;
     hint: HTMLElement;
     actions: HTMLElement;
     bottom: HTMLElement;
@@ -171,7 +172,7 @@ export class EncounterScene extends Phaser.Scene {
         : `Thử các động tác (giữ phím 1–5) và xem biểu cảm của ${name}. Lấy bóng được khi tin tưởng từ ${BALANCE.ballThreshold}.`;
       const ballBtn = h('button', { class: `btn good ${ready ? 'glow' : ''}`, onclick: () => this.takeBall(), title: 'Phím B' }, 'Lấy bóng (B)');
       ballBtn.disabled = !ready;
-      a.replaceChildren(ballBtn, h('button', { class: 'btn ghost', onclick: () => this.leave() }, 'Rời đi'));
+      a.replaceChildren(ballBtn);
     } else if (s === 'aiming') {
       this.showHandBall();
       hint.replaceChildren(
@@ -468,42 +469,49 @@ export class EncounterScene extends Phaser.Scene {
   // Giao diện
   // ---------------------------------------------------------------------------
 
+  /**
+   * Năm khối giao diện, vị trí lấy từ ENCOUNTER_UI (docs/FIX-ENCOUNTER.md mục 2).
+   * h() gán style bằng Object.assign nên không đặt được biến CSS: dùng setProperty.
+   */
   private buildHud() {
     const def = this.actor.def;
-    const p = portrait(this.id, def.idle[0], SCALE.portrait);
-    mountUI(
-      this,
-      h('div', { class: 'abs panel row', style: { left: '12px', top: '12px', alignItems: 'flex-start', gap: '12px' } },
-        p.el,
-        h('div', { class: 'col', style: { gap: '6px', width: '172px' } },
-          h('div', { style: { fontSize: '32px', color: 'var(--p-ui-border)' } }, def.name),
-          h('div', { class: 'muted' }, `#${def.dex} · ${DIFFICULTY_NAMES[def.difficulty]}`),
-          h('div', { style: { fontSize: '20px', lineHeight: '1.1' } }, def.personality))),
-    );
+    const place = <T extends HTMLElement>(el: T, r: Rect): T => {
+      el.style.setProperty('--x', `${r.x}px`);
+      el.style.setProperty('--y', `${r.y}px`);
+      el.style.setProperty('--w', `${r.w}px`);
+      el.style.setProperty('--h', `${r.h}px`);
+      return el;
+    };
 
-    const trust = scoreBar(240, BALANCE.ballThreshold);
+    // Tên · độ khó, bóng còn lại; thanh tin tưởng có mốc là quả bóng; tính cách
+    const trust = scoreBar(228, BALANCE.ballThreshold, 'ball');
+    trust.el.title = `Từ ${BALANCE.ballThreshold} được lấy bóng`;
     const trustText = h('span', { class: 'bar-num' });
-    const balls = h('div', { class: 'row', style: { gap: '6px' } });
+    const balls = h('div', { class: 'balls', title: 'Bóng còn lại' });
     mountUI(
       this,
-      h('div', { class: 'abs panel col', style: { right: '12px', top: '12px', width: '328px', gap: '8px' } },
-        h('div', { class: 'row', style: { justifyContent: 'space-between' } },
-          h('span', { style: { fontSize: '26px' } }, 'Tin tưởng'),
-          h('span', { class: 'muted', style: { fontSize: '18px' } }, `vạch ${BALANCE.ballThreshold}: lấy bóng`)),
-        h('div', { class: 'bar-row' }, trust.el, trustText),
-        h('div', { class: 'row', style: { justifyContent: 'space-between' } },
-          h('div', { class: 'row', style: { gap: '8px' } }, h('span', { class: 'muted' }, 'Bóng'), balls),
-          muteButton())),
+      place(
+        h('div', { class: 'enc panel enc-status' },
+          h('div', { class: 'top' },
+            h('span', { class: 'name' }, `${def.name} · ${DIFFICULTY_NAMES[def.difficulty]}`),
+            balls),
+          h('div', { class: 'bar-row' }, trust.el, trustText),
+          h('div', { class: 'trait' }, def.personality)),
+        ENCOUNTER_UI.status,
+      ),
     );
 
-    const hint = h('div', { style: { fontSize: '22px', lineHeight: '1.15', minHeight: '48px' } });
-    const actions = h('div', { class: 'row' });
-    const bottom = mountUI(
-      this,
-      h('div', { class: 'abs panel col', style: { left: '12px', bottom: '12px', width: '428px', gap: '10px' } }, hint, actions),
-    );
+    const leave = h('button', { class: 'btn ghost', onclick: () => this.leave() }, 'Rời đi');
+    mountUI(this, place(h('div', { class: 'enc enc-menu' }, muteButton(), leave), ENCOUNTER_UI.menu));
 
-    this.ui = { portrait: p, trust, trustText, balls, hint, actions, bottom };
+    const p = portrait(this.id, def.idle[0], SCALE.portrait);
+    mountUI(this, place(h('div', { class: 'enc panel enc-portrait' }, p.el), ENCOUNTER_UI.portrait));
+
+    const hint = h('div', { class: 'text', role: 'status', 'aria-live': 'polite' });
+    const actions = h('div', { class: 'actions' });
+    const bottom = mountUI(this, place(h('div', { class: 'enc panel enc-message' }, hint, actions), ENCOUNTER_UI.message));
+
+    this.ui = { portrait: p, trust, trustText, balls, leave, hint, actions, bottom };
     this.renderTrust();
     this.renderBalls();
   }

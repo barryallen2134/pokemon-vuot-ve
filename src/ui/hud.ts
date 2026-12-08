@@ -7,11 +7,19 @@ import { save } from '../state/save';
 import { setMuted } from '../audio/sfx';
 import type { PokemonId } from '../config/pokemon';
 
-/** Thanh điểm có vạch mốc (ví dụ mức 60 để lấy bóng). */
-export function scoreBar(width: number, mark?: number) {
+/**
+ * Thanh điểm có mốc (ví dụ mức 60 để lấy bóng).
+ * goal: 'ball' thì mốc là icon quả bóng (class goal) thay cho vạch.
+ */
+export function scoreBar(width: number, mark?: number, goal?: 'ball') {
   const fill = h('div', { class: 'fill' });
   const bar = h('div', { class: 'bar', style: { width: `${width}px` } }, fill);
-  if (mark !== undefined) bar.append(h('div', { class: 'mark', style: { left: `${mark}%` } }));
+  if (mark !== undefined && goal === 'ball') {
+    const g = icon('ball', 24, 24);
+    g.classList.add('goal');
+    g.style.left = `${mark}%`;
+    bar.append(g);
+  } else if (mark !== undefined) bar.append(h('div', { class: 'mark', style: { left: `${mark}%` } }));
   return {
     el: bar,
     set(value: number, max = 100, color?: string) {
