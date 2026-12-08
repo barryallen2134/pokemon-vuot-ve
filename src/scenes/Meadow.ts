@@ -24,7 +24,7 @@ interface Wild {
   home?: { x: number; y: number };
 }
 
-/** Màn Đồng cỏ: 7 con hoang dã đi lại theo tính cách, bấm vào để làm quen. */
+/** Màn Đồng cỏ: các con hoang dã đi lại theo tính cách, bấm vào để làm quen. */
 export class MeadowScene extends Phaser.Scene {
   private wilds: Wild[] = [];
   private trees: Obstacle[] = [];
@@ -272,7 +272,20 @@ export class MeadowScene extends Phaser.Scene {
       case 'phase':
         this.thinkGengar(w, time);
         return;
+      default:
+        this.wander(w, time);
     }
+  }
+
+  /** Con chưa có cách di chuyển riêng: đi lang thang, nghỉ một lúc rồi đi tiếp. */
+  private wander(w: Wild, time: number) {
+    const a = w.actor;
+    if (a.moving || time < w.next) return;
+    const t = this.randomNear(a, 60, 160);
+    const rest = () => (w.next = this.time.now + rand(1200, 3500));
+    w.next = Infinity;
+    if (t) a.walkTo(t.x, t.y, { speed: BALANCE.meadow.walkSpeed, onArrive: rest, onBlocked: rest });
+    else rest();
   }
 
   /** Eevee nấp sau bụi cỏ, thỉnh thoảng ló ra nhìn rồi lại nấp, đôi khi chạy sang bụi khác. */
@@ -455,7 +468,7 @@ export class MeadowScene extends Phaser.Scene {
       mountUI(
         this,
         h('div', { class: 'abs panel col', style: { left: '260px', top: '208px', width: '440px', alignItems: 'center', fontSize: '24px' } },
-          h('div', { class: 'center-text' }, 'Đồng cỏ vắng tanh: bạn đã thu phục cả 7 Pokémon!'),
+          h('div', { class: 'center-text' }, `Đồng cỏ vắng tanh: bạn đã thu phục cả ${POKEMON.length} Pokémon!`),
           h('button', { class: 'btn good big', onclick: () => this.go('Home') }, 'Về nhà')),
       );
     } else {

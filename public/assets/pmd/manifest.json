@@ -1025,6 +1025,1111 @@
         "Worried": "portrait/0094/Worried.png",
         "Joyous": "portrait/0094/Joyous.png"
       }
+    },
+    "bulbasaur": {
+      "dex": "0001",
+      "name": "Bulbasaur",
+      "anims": {
+        "Idle": {
+          "file": "sprite/0001/Idle-Anim.png",
+          "frameWidth": 32,
+          "frameHeight": 40,
+          "durations": [
+            40,
+            6,
+            6
+          ],
+          "cols": 3,
+          "rows": 8
+        },
+        "Walk": {
+          "file": "sprite/0001/Walk-Anim.png",
+          "frameWidth": 40,
+          "frameHeight": 40,
+          "durations": [
+            4,
+            4,
+            4,
+            4,
+            4,
+            4
+          ],
+          "cols": 6,
+          "rows": 8
+        },
+        "Sleep": {
+          "file": "sprite/0001/Sleep-Anim.png",
+          "frameWidth": 24,
+          "frameHeight": 24,
+          "durations": [
+            30,
+            35
+          ],
+          "cols": 2,
+          "rows": 1
+        },
+        "Hurt": {
+          "file": "sprite/0001/Hurt-Anim.png",
+          "frameWidth": 40,
+          "frameHeight": 56,
+          "durations": [
+            2,
+            8
+          ],
+          "cols": 2,
+          "rows": 8
+        },
+        "Hop": {
+          "file": "sprite/0001/Hop-Anim.png",
+          "frameWidth": 32,
+          "frameHeight": 80,
+          "durations": [
+            2,
+            1,
+            2,
+            3,
+            4,
+            4,
+            3,
+            2,
+            1,
+            2
+          ],
+          "cols": 10,
+          "rows": 8
+        },
+        "Rotate": {
+          "file": "sprite/0001/Rotate-Anim.png",
+          "frameWidth": 24,
+          "frameHeight": 32,
+          "durations": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "cols": 9,
+          "rows": 8
+        },
+        "Nod": {
+          "file": "sprite/0001/Nod-Anim.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "durations": [
+            6,
+            8,
+            6
+          ],
+          "cols": 3,
+          "rows": 8
+        },
+        "Shake": {
+          "file": "sprite/0001/Shake-Anim.png",
+          "frameWidth": 24,
+          "frameHeight": 32,
+          "durations": [
+            6,
+            6,
+            6,
+            6,
+            6,
+            6
+          ],
+          "cols": 6,
+          "rows": 8
+        },
+        "Sit": {
+          "file": "sprite/0001/Sit-Anim.png",
+          "frameWidth": 24,
+          "frameHeight": 32,
+          "durations": [
+            8,
+            8,
+            8
+          ],
+          "cols": 3,
+          "rows": 1
+        },
+        "Cringe": {
+          "file": "sprite/0001/Cringe-Anim.png",
+          "frameWidth": 24,
+          "frameHeight": 56,
+          "durations": [
+            2,
+            8
+          ],
+          "cols": 2,
+          "rows": 1
+        }
+      },
+      "portraits": {
+        "Normal": "portrait/0001/Normal.png",
+        "Happy": "portrait/0001/Happy.png",
+        "Joyous": "portrait/0001/Joyous.png",
+        "Surprised": "portrait/0001/Surprised.png",
+        "Inspired": "portrait/0001/Inspired.png",
+        "Worried": "portrait/0001/Worried.png"
+      }
+    },
+    "squirtle": {
+      "dex": "0007",
+      "name": "Squirtle",
+      "anims": {
+        "Idle": {
+          "file": "sprite/0007/Idle-Anim.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "durations": [
+            30,
+            2,
+            2,
+            4,
+            4,
+            4,
+            2,
+            2
+          ],
+          "cols": 8,
+          "rows": 8
+        },
+        "Walk": {
+          "file": "sprite/0007/Walk-Anim.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "durations": [
+            12,
+            8,
+            12,
+            8
+          ],
+          "cols": 4,
+          "rows": 8
+        },
+        "Sleep": {
+          "file": "sprite/0007/Sleep-Anim.png",
+          "frameWidth": 24,
+          "frameHeight": 24,
+          "durations": [
+            30,
+            35
+          ],
+          "cols": 2,
+          "rows": 1
+        },
+        "Hurt": {
+          "file": "sprite/0007/Hurt-Anim.png",
+          "frameWidth": 40,
+          "frameHeight": 56,
+          "durations": [
+            2,
+            8
+          ],
+          "cols": 2,
+          "rows": 8
+        },
+        "Hop": {
+          "file": "sprite/0007/Hop-Anim.png",
+          "frameWidth": 32,
+          "frameHeight": 72,
+          "durations": [
+            2,
+            1,
+            2,
+            3,
+            4,
+            4,
+            3,
+            2,
+            1,
+            2
+          ],
+          "cols": 10,
+          "rows": 8
+        },
+        "Rotate": {
+          "file": "sprite/0007/Rotate-Anim.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "durations": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "cols": 9,
+          "rows": 8
+        },
+        "Nod": {
+          "file": "sprite/0007/Nod-Anim.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "durations": [
+            6,
+            8,
+            6
+          ],
+          "cols": 3,
+          "rows": 8
+        },
+        "LookUp": {
+          "file": "sprite/0007/LookUp-Anim.png",
+          "frameWidth": 24,
+          "frameHeight": 32,
+          "durations": [
+            6,
+            6
+          ],
+          "cols": 2,
+          "rows": 1
+        },
+        "Withdraw": {
+          "file": "sprite/0007/Withdraw-Anim.png",
+          "frameWidth": 32,
+          "frameHeight": 16,
+          "durations": [
+            20,
+            2,
+            2,
+            1,
+            1,
+            2,
+            2
+          ],
+          "cols": 7,
+          "rows": 8
+        },
+        "Pose": {
+          "file": "sprite/0007/Pose-Anim.png",
+          "frameWidth": 24,
+          "frameHeight": 32,
+          "durations": [
+            12,
+            2,
+            8
+          ],
+          "cols": 3,
+          "rows": 8
+        }
+      },
+      "portraits": {
+        "Normal": "portrait/0007/Normal.png",
+        "Happy": "portrait/0007/Happy.png",
+        "Inspired": "portrait/0007/Inspired.png",
+        "Angry": "portrait/0007/Angry.png",
+        "Worried": "portrait/0007/Worried.png",
+        "Joyous": "portrait/0007/Joyous.png"
+      }
+    },
+    "togepi": {
+      "dex": "0175",
+      "name": "Togepi",
+      "anims": {
+        "Idle": {
+          "file": "sprite/0175/Idle-Anim.png",
+          "frameWidth": 24,
+          "frameHeight": 32,
+          "durations": [
+            30,
+            8,
+            10,
+            8
+          ],
+          "cols": 4,
+          "rows": 8
+        },
+        "Walk": {
+          "file": "sprite/0175/Walk-Anim.png",
+          "frameWidth": 24,
+          "frameHeight": 32,
+          "durations": [
+            8,
+            6,
+            8,
+            8,
+            6,
+            8
+          ],
+          "cols": 6,
+          "rows": 8
+        },
+        "Sleep": {
+          "file": "sprite/0175/Sleep-Anim.png",
+          "frameWidth": 24,
+          "frameHeight": 24,
+          "durations": [
+            30,
+            35
+          ],
+          "cols": 2,
+          "rows": 1
+        },
+        "Hurt": {
+          "file": "sprite/0175/Hurt-Anim.png",
+          "frameWidth": 40,
+          "frameHeight": 48,
+          "durations": [
+            2,
+            8
+          ],
+          "cols": 2,
+          "rows": 8
+        },
+        "Hop": {
+          "file": "sprite/0175/Hop-Anim.png",
+          "frameWidth": 24,
+          "frameHeight": 72,
+          "durations": [
+            2,
+            1,
+            2,
+            3,
+            4,
+            4,
+            3,
+            2,
+            1,
+            2
+          ],
+          "cols": 10,
+          "rows": 8
+        },
+        "Rotate": {
+          "file": "sprite/0175/Rotate-Anim.png",
+          "frameWidth": 24,
+          "frameHeight": 24,
+          "durations": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "cols": 9,
+          "rows": 8
+        },
+        "Appeal": {
+          "file": "sprite/0175/Appeal-Anim.png",
+          "frameWidth": 24,
+          "frameHeight": 32,
+          "durations": [
+            4,
+            2,
+            4,
+            2,
+            4,
+            2,
+            4,
+            2,
+            4
+          ],
+          "cols": 9,
+          "rows": 8
+        },
+        "Dance": {
+          "file": "sprite/0175/Dance-Anim.png",
+          "frameWidth": 24,
+          "frameHeight": 40,
+          "durations": [
+            2,
+            3,
+            2,
+            3,
+            2,
+            3,
+            2,
+            3,
+            2,
+            3,
+            2,
+            3
+          ],
+          "cols": 12,
+          "rows": 8
+        }
+      },
+      "portraits": {
+        "Normal": "portrait/0175/Normal.png",
+        "Happy": "portrait/0175/Happy.png",
+        "Inspired": "portrait/0175/Inspired.png",
+        "Surprised": "portrait/0175/Surprised.png",
+        "Joyous": "portrait/0175/Joyous.png",
+        "Crying": "portrait/0175/Crying.png"
+      }
+    },
+    "piplup": {
+      "dex": "0393",
+      "name": "Piplup",
+      "anims": {
+        "Idle": {
+          "file": "sprite/0393/Idle-Anim.png",
+          "frameWidth": 24,
+          "frameHeight": 40,
+          "durations": [
+            40,
+            2,
+            4,
+            4,
+            4,
+            2
+          ],
+          "cols": 6,
+          "rows": 8
+        },
+        "Walk": {
+          "file": "sprite/0393/Walk-Anim.png",
+          "frameWidth": 24,
+          "frameHeight": 32,
+          "durations": [
+            8,
+            10,
+            8,
+            10
+          ],
+          "cols": 4,
+          "rows": 8
+        },
+        "Sleep": {
+          "file": "sprite/0393/Sleep-Anim.png",
+          "frameWidth": 24,
+          "frameHeight": 24,
+          "durations": [
+            30,
+            35
+          ],
+          "cols": 2,
+          "rows": 1
+        },
+        "Hurt": {
+          "file": "sprite/0393/Hurt-Anim.png",
+          "frameWidth": 40,
+          "frameHeight": 56,
+          "durations": [
+            2,
+            8
+          ],
+          "cols": 2,
+          "rows": 8
+        },
+        "Hop": {
+          "file": "sprite/0393/Hop-Anim.png",
+          "frameWidth": 24,
+          "frameHeight": 80,
+          "durations": [
+            2,
+            1,
+            2,
+            3,
+            4,
+            4,
+            3,
+            2,
+            1,
+            2
+          ],
+          "cols": 10,
+          "rows": 8
+        },
+        "Rotate": {
+          "file": "sprite/0393/Rotate-Anim.png",
+          "frameWidth": 24,
+          "frameHeight": 32,
+          "durations": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "cols": 9,
+          "rows": 8
+        },
+        "Pose": {
+          "file": "sprite/0393/Pose-Anim.png",
+          "frameWidth": 24,
+          "frameHeight": 40,
+          "durations": [
+            8,
+            1,
+            3,
+            2,
+            8
+          ],
+          "cols": 5,
+          "rows": 8
+        },
+        "Nod": {
+          "file": "sprite/0393/Nod-Anim.png",
+          "frameWidth": 24,
+          "frameHeight": 32,
+          "durations": [
+            6,
+            8,
+            6
+          ],
+          "cols": 3,
+          "rows": 8
+        },
+        "Attack": {
+          "file": "sprite/0393/Attack-Anim.png",
+          "frameWidth": 64,
+          "frameHeight": 64,
+          "durations": [
+            2,
+            2,
+            2,
+            4,
+            1,
+            1,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "cols": 14,
+          "rows": 8
+        },
+        "Sit": {
+          "file": "sprite/0393/Sit-Anim.png",
+          "frameWidth": 24,
+          "frameHeight": 32,
+          "durations": [
+            8,
+            8,
+            8
+          ],
+          "cols": 3,
+          "rows": 1
+        },
+        "Charge": {
+          "file": "sprite/0393/Charge-Anim.png",
+          "frameWidth": 24,
+          "frameHeight": 32,
+          "durations": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "cols": 10,
+          "rows": 8
+        }
+      },
+      "portraits": {
+        "Normal": "portrait/0393/Normal.png",
+        "Joyous": "portrait/0393/Joyous.png",
+        "Happy": "portrait/0393/Happy.png",
+        "Angry": "portrait/0393/Angry.png",
+        "Teary-Eyed": "portrait/0393/Teary-Eyed.png",
+        "Determined": "portrait/0393/Determined.png"
+      }
+    },
+    "meowth": {
+      "dex": "0052",
+      "name": "Meowth",
+      "anims": {
+        "Idle": {
+          "file": "sprite/0052/Idle-Anim.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "durations": [
+            12,
+            12,
+            12,
+            12
+          ],
+          "cols": 4,
+          "rows": 8
+        },
+        "Walk": {
+          "file": "sprite/0052/Walk-Anim.png",
+          "frameWidth": 24,
+          "frameHeight": 32,
+          "durations": [
+            6,
+            10,
+            6,
+            10
+          ],
+          "cols": 4,
+          "rows": 8
+        },
+        "Sleep": {
+          "file": "sprite/0052/Sleep-Anim.png",
+          "frameWidth": 24,
+          "frameHeight": 32,
+          "durations": [
+            30,
+            35
+          ],
+          "cols": 2,
+          "rows": 1
+        },
+        "Hurt": {
+          "file": "sprite/0052/Hurt-Anim.png",
+          "frameWidth": 40,
+          "frameHeight": 56,
+          "durations": [
+            2,
+            8
+          ],
+          "cols": 2,
+          "rows": 8
+        },
+        "Hop": {
+          "file": "sprite/0052/Hop-Anim.png",
+          "frameWidth": 24,
+          "frameHeight": 80,
+          "durations": [
+            2,
+            1,
+            2,
+            3,
+            4,
+            4,
+            3,
+            2,
+            1,
+            2
+          ],
+          "cols": 10,
+          "rows": 8
+        },
+        "Rotate": {
+          "file": "sprite/0052/Rotate-Anim.png",
+          "frameWidth": 24,
+          "frameHeight": 32,
+          "durations": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "cols": 9,
+          "rows": 8
+        },
+        "Swing": {
+          "file": "sprite/0052/Swing-Anim.png",
+          "frameWidth": 72,
+          "frameHeight": 80,
+          "durations": [
+            2,
+            1,
+            2,
+            2,
+            3,
+            2,
+            2,
+            1,
+            1
+          ],
+          "cols": 9,
+          "rows": 8
+        },
+        "Laying": {
+          "file": "sprite/0052/Laying-Anim.png",
+          "frameWidth": 24,
+          "frameHeight": 24,
+          "durations": [
+            12
+          ],
+          "cols": 1,
+          "rows": 8
+        },
+        "Sit": {
+          "file": "sprite/0052/Sit-Anim.png",
+          "frameWidth": 24,
+          "frameHeight": 32,
+          "durations": [
+            8,
+            8,
+            8
+          ],
+          "cols": 3,
+          "rows": 1
+        },
+        "MultiStrike": {
+          "file": "sprite/0052/MultiStrike-Anim.png",
+          "frameWidth": 64,
+          "frameHeight": 72,
+          "durations": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            4,
+            2,
+            4,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "cols": 13,
+          "rows": 8
+        }
+      },
+      "portraits": {
+        "Normal": "portrait/0052/Normal.png",
+        "Angry": "portrait/0052/Angry.png",
+        "Joyous": "portrait/0052/Joyous.png",
+        "Surprised": "portrait/0052/Surprised.png",
+        "Sigh": "portrait/0052/Sigh.png",
+        "Determined": "portrait/0052/Determined.png"
+      }
+    },
+    "mimikyu": {
+      "dex": "0778",
+      "name": "Mimikyu",
+      "anims": {
+        "Idle": {
+          "file": "sprite/0778/Idle-Anim.png",
+          "frameWidth": 32,
+          "frameHeight": 48,
+          "durations": [
+            40,
+            6,
+            6,
+            6
+          ],
+          "cols": 4,
+          "rows": 8
+        },
+        "Walk": {
+          "file": "sprite/0778/Walk-Anim.png",
+          "frameWidth": 32,
+          "frameHeight": 48,
+          "durations": [
+            8,
+            10,
+            8,
+            10
+          ],
+          "cols": 4,
+          "rows": 8
+        },
+        "Sleep": {
+          "file": "sprite/0778/Sleep-Anim.png",
+          "frameWidth": 24,
+          "frameHeight": 40,
+          "durations": [
+            30,
+            35
+          ],
+          "cols": 2,
+          "rows": 1
+        },
+        "Hurt": {
+          "file": "sprite/0778/Hurt-Anim.png",
+          "frameWidth": 48,
+          "frameHeight": 56,
+          "durations": [
+            2,
+            8
+          ],
+          "cols": 2,
+          "rows": 8
+        },
+        "Hop": {
+          "file": "sprite/0778/Hop-Anim.png",
+          "frameWidth": 32,
+          "frameHeight": 88,
+          "durations": [
+            2,
+            1,
+            2,
+            3,
+            4,
+            4,
+            3,
+            2,
+            1,
+            2
+          ],
+          "cols": 10,
+          "rows": 8
+        },
+        "Rotate": {
+          "file": "sprite/0778/Rotate-Anim.png",
+          "frameWidth": 32,
+          "frameHeight": 48,
+          "durations": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "cols": 9,
+          "rows": 8
+        },
+        "Strike": {
+          "file": "sprite/0778/Strike-Anim.png",
+          "frameWidth": 64,
+          "frameHeight": 72,
+          "durations": [
+            2,
+            2,
+            6,
+            1,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "cols": 13,
+          "rows": 8
+        },
+        "Charge": {
+          "file": "sprite/0778/Charge-Anim.png",
+          "frameWidth": 32,
+          "frameHeight": 40,
+          "durations": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "cols": 10,
+          "rows": 8
+        }
+      },
+      "portraits": {
+        "Normal": "portrait/0778/Normal.png",
+        "Angry": "portrait/0778/Angry.png",
+        "Stunned": "portrait/0778/Stunned.png",
+        "Worried": "portrait/0778/Worried.png",
+        "Joyous": "portrait/0778/Joyous.png",
+        "Determined": "portrait/0778/Determined.png"
+      }
+    },
+    "mew": {
+      "dex": "0151",
+      "name": "Mew",
+      "anims": {
+        "Idle": {
+          "file": "sprite/0151/Idle-Anim.png",
+          "frameWidth": 32,
+          "frameHeight": 56,
+          "durations": [
+            12,
+            8,
+            12,
+            8
+          ],
+          "cols": 4,
+          "rows": 8
+        },
+        "Walk": {
+          "file": "sprite/0151/Walk-Anim.png",
+          "frameWidth": 40,
+          "frameHeight": 64,
+          "durations": [
+            8,
+            8,
+            8,
+            8,
+            8,
+            8
+          ],
+          "cols": 6,
+          "rows": 8
+        },
+        "Sleep": {
+          "file": "sprite/0151/Sleep-Anim.png",
+          "frameWidth": 24,
+          "frameHeight": 56,
+          "durations": [
+            16,
+            12,
+            16,
+            16,
+            12,
+            16
+          ],
+          "cols": 6,
+          "rows": 1
+        },
+        "Hurt": {
+          "file": "sprite/0151/Hurt-Anim.png",
+          "frameWidth": 40,
+          "frameHeight": 64,
+          "durations": [
+            2,
+            8
+          ],
+          "cols": 2,
+          "rows": 8
+        },
+        "Hop": {
+          "file": "sprite/0151/Hop-Anim.png",
+          "frameWidth": 40,
+          "frameHeight": 104,
+          "durations": [
+            2,
+            1,
+            2,
+            3,
+            4,
+            4,
+            3,
+            2,
+            1,
+            2
+          ],
+          "cols": 10,
+          "rows": 8
+        },
+        "Rotate": {
+          "file": "sprite/0151/Rotate-Anim.png",
+          "frameWidth": 32,
+          "frameHeight": 56,
+          "durations": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "cols": 9,
+          "rows": 8
+        },
+        "Nod": {
+          "file": "sprite/0151/Nod-Anim.png",
+          "frameWidth": 24,
+          "frameHeight": 56,
+          "durations": [
+            6,
+            8,
+            6
+          ],
+          "cols": 3,
+          "rows": 8
+        },
+        "Cringe": {
+          "file": "sprite/0151/Cringe-Anim.png",
+          "frameWidth": 32,
+          "frameHeight": 56,
+          "durations": [
+            2,
+            8
+          ],
+          "cols": 2,
+          "rows": 1
+        },
+        "Twirl": {
+          "file": "sprite/0151/Twirl-Anim.png",
+          "frameWidth": 32,
+          "frameHeight": 72,
+          "durations": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            6,
+            2
+          ],
+          "cols": 10,
+          "rows": 8
+        },
+        "Float": {
+          "file": "sprite/0151/Float-Anim.png",
+          "frameWidth": 24,
+          "frameHeight": 24,
+          "durations": [
+            9,
+            18,
+            9,
+            14
+          ],
+          "cols": 4,
+          "rows": 8
+        },
+        "TumbleBack": {
+          "file": "sprite/0151/TumbleBack-Anim.png",
+          "frameWidth": 24,
+          "frameHeight": 40,
+          "durations": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3
+          ],
+          "cols": 10,
+          "rows": 1
+        }
+      },
+      "portraits": {
+        "Normal": "portrait/0151/Normal.png",
+        "Happy": "portrait/0151/Happy.png",
+        "Angry": "portrait/0151/Angry.png",
+        "Joyous": "portrait/0151/Joyous.png",
+        "Inspired": "portrait/0151/Inspired.png",
+        "Surprised": "portrait/0151/Surprised.png"
+      }
     }
   }
 }

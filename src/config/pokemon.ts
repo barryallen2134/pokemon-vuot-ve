@@ -1,15 +1,19 @@
-// Dữ liệu 7 Pokémon, lấy từ bảng "7 Pokémon" và "Biểu cảm" trong docs/SPEC.md.
-// scripts/fetch-assets.mjs đọc file này để biết cần tải chân dung và animation nào,
-// nên giữ đúng dạng: dex: '0133' và các cặp ['TênChânDung', 'TênAnimation'].
+// Dữ liệu 14 Pokémon: 7 con trong docs/SPEC.md và 7 con mới trong docs/UPGRADE.md mục 2.
+// Đây là nguồn chung duy nhất: scripts/fetch-assets.mjs đọc file này để biết cần tải chân dung
+// và animation nào, nên giữ đúng dạng: dex: '0133', các cặp ['TênChânDung', 'TênAnimation']
+// và meadowAnims: ['TênAnimation'] (animation chỉ dùng ngoài đồng cỏ).
 import type { GestureLabel } from '../gesture/types';
 
 export type PokemonId =
-  | 'eevee' | 'psyduck' | 'jigglypuff' | 'pikachu' | 'charmander' | 'snorlax' | 'gengar';
+  | 'eevee' | 'psyduck' | 'jigglypuff' | 'pikachu' | 'charmander' | 'snorlax' | 'gengar'
+  | 'bulbasaur' | 'squirtle' | 'togepi' | 'piplup' | 'meowth' | 'mimikyu' | 'mew';
 
 export type Difficulty = 'easy' | 'medium' | 'hard';
 
-/** Cách di chuyển ngoài đồng cỏ (cột "Ngoài đồng cỏ" trong SPEC). */
-export type MeadowBehavior = 'hide' | 'slow' | 'bounce' | 'dash' | 'patrol' | 'sleep' | 'phase';
+/** Cách di chuyển ngoài đồng cỏ (cột "Ngoài đồng cỏ" trong SPEC và UPGRADE). */
+export type MeadowBehavior =
+  | 'hide' | 'slow' | 'bounce' | 'dash' | 'patrol' | 'sleep' | 'phase'
+  | 'sunbathe' | 'pond' | 'follow' | 'strut' | 'sparkle' | 'shy' | 'fly';
 
 /** 5 động tác vuốt ve (không tính xoe_tay và khong_lam_gi). */
 export type PetLabel = Exclude<GestureLabel, 'xoe_tay' | 'khong_lam_gi'>;
@@ -28,6 +32,8 @@ export interface PokemonDef {
   meadow: MeadowBehavior;
   meadowNote: string;
   difficulty: Difficulty;
+  /** Animation thêm chỉ dùng ngoài đồng cỏ (để scripts/fetch-assets.mjs tải về). */
+  meadowAnims?: readonly string[];
   /** Biểu cảm khi không có động tác. */
   idle: Expression;
   expressions: Record<PetLabel, Expression>;
@@ -165,6 +171,143 @@ export const POKEMON: readonly PokemonDef[] = [
       choc_ma: ['Determined', 'Swing'],
       om_ma: ['Worried', 'Sink'],
       cung_tay: ['Joyous', 'Hop'],
+    },
+  },
+  // ----- 7 con mới (docs/UPGRADE.md mục 2) -----
+  {
+    id: 'bulbasaur',
+    name: 'Bulbasaur',
+    dex: '0001',
+    personality: 'Hiền, thích phơi nắng',
+    likes: 'gai_cam',
+    hates: 'cung_tay',
+    meadow: 'sunbathe',
+    meadowNote: 'Ngồi sưởi nắng, thỉnh thoảng đi chậm',
+    difficulty: 'easy',
+    meadowAnims: ['Sit'],
+    idle: ['Normal', 'Idle'],
+    expressions: {
+      xoa_dau: ['Happy', 'Nod'],
+      gai_cam: ['Joyous', 'Hop'],
+      choc_ma: ['Surprised', 'Shake'],
+      om_ma: ['Inspired', 'Sit'],
+      cung_tay: ['Worried', 'Cringe'],
+    },
+  },
+  {
+    id: 'squirtle',
+    name: 'Squirtle',
+    dex: '0007',
+    personality: 'Nghịch, thích thể hiện',
+    likes: 'cung_tay',
+    hates: 'om_ma',
+    meadow: 'pond',
+    meadowNote: 'Đi quanh bờ ao',
+    difficulty: 'easy',
+    idle: ['Normal', 'Idle'],
+    expressions: {
+      xoa_dau: ['Happy', 'Nod'],
+      gai_cam: ['Inspired', 'LookUp'],
+      choc_ma: ['Angry', 'Rotate'],
+      om_ma: ['Worried', 'Withdraw'],
+      cung_tay: ['Joyous', 'Pose'],
+    },
+  },
+  {
+    id: 'togepi',
+    name: 'Togepi',
+    dex: '0175',
+    personality: 'Em bé, mau khóc',
+    likes: 'om_ma',
+    hates: 'cung_tay',
+    meadow: 'follow',
+    meadowNote: 'Lạch bạch đi theo con gần nhất',
+    difficulty: 'easy',
+    idle: ['Normal', 'Idle'],
+    expressions: {
+      xoa_dau: ['Happy', 'Rotate'],
+      gai_cam: ['Inspired', 'Appeal'],
+      choc_ma: ['Surprised', 'Hop'],
+      om_ma: ['Joyous', 'Dance'],
+      cung_tay: ['Crying', 'Hurt'],
+    },
+  },
+  {
+    id: 'piplup',
+    name: 'Piplup',
+    dex: '0393',
+    personality: 'Kiêu hãnh',
+    likes: 'xoa_dau',
+    hates: 'choc_ma',
+    meadow: 'strut',
+    meadowNote: 'Đi oai vệ, lâu lâu dừng tạo dáng',
+    difficulty: 'medium',
+    meadowAnims: ['Pose'],
+    idle: ['Normal', 'Idle'],
+    expressions: {
+      xoa_dau: ['Joyous', 'Pose'],
+      gai_cam: ['Happy', 'Nod'],
+      choc_ma: ['Angry', 'Attack'],
+      om_ma: ['Teary-Eyed', 'Sit'],
+      cung_tay: ['Determined', 'Charge'],
+    },
+  },
+  {
+    id: 'meowth',
+    name: 'Meowth',
+    dex: '0052',
+    personality: 'Tinh ranh, mê đồ lấp lánh',
+    likes: 'gai_cam',
+    hates: 'xoa_dau',
+    meadow: 'sparkle',
+    meadowNote: 'Chạy đến các điểm lấp lánh trên cỏ',
+    difficulty: 'medium',
+    idle: ['Normal', 'Idle'],
+    expressions: {
+      xoa_dau: ['Angry', 'Swing'],
+      gai_cam: ['Joyous', 'Laying'],
+      choc_ma: ['Surprised', 'Hop'],
+      om_ma: ['Sigh', 'Sit'],
+      cung_tay: ['Determined', 'MultiStrike'],
+    },
+  },
+  {
+    id: 'mimikyu',
+    name: 'Mimikyu',
+    dex: '0778',
+    personality: 'Cô đơn, muốn được ôm',
+    likes: 'om_ma',
+    hates: 'xoa_dau',
+    meadow: 'shy',
+    meadowNote: 'Đứng dưới bóng cây, lùi lại khi chuột đến gần',
+    difficulty: 'medium',
+    idle: ['Normal', 'Idle'],
+    expressions: {
+      xoa_dau: ['Angry', 'Strike'],
+      gai_cam: ['Stunned', 'Idle'],
+      choc_ma: ['Worried', 'Rotate'],
+      om_ma: ['Joyous', 'Hop'],
+      cung_tay: ['Determined', 'Charge'],
+    },
+  },
+  {
+    id: 'mew',
+    name: 'Mew',
+    dex: '0151',
+    personality: 'Ham chơi, bí ẩn',
+    likes: 'choc_ma',
+    hates: 'gai_cam',
+    meadow: 'fly',
+    meadowNote: 'Bay lượn hình số 8',
+    difficulty: 'hard',
+    meadowAnims: ['Float'],
+    idle: ['Normal', 'Idle'],
+    expressions: {
+      xoa_dau: ['Happy', 'Nod'],
+      gai_cam: ['Angry', 'Cringe'],
+      choc_ma: ['Joyous', 'Twirl'],
+      om_ma: ['Inspired', 'Float'],
+      cung_tay: ['Surprised', 'TumbleBack'],
     },
   },
 ];

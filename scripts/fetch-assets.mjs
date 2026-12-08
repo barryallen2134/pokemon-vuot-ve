@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Tải sprite và chân dung từ PMDCollab/SpriteCollab cho 7 Pokémon trong src/config/pokemon.ts.
+// Tải sprite và chân dung từ PMDCollab/SpriteCollab cho mọi Pokémon trong src/config/pokemon.ts.
+// pokemon.ts là nguồn chung duy nhất: danh sách con, bảng biểu cảm và meadowAnims đều đọc từ đó.
 // Ghi public/assets/pmd/manifest.json (cỡ khung, thời lượng, số cột/hàng)
 // và public/assets/pmd/credits.json (tên người vẽ đã tra từ mã Discord).
 // Chạy: npm run assets   (Node 18+, không cần thư viện ngoài)
@@ -35,12 +36,14 @@ async function readPokemonConfig() {
   return heads.map((m, i) => {
     const block = body.slice(m.index, i + 1 < heads.length ? heads[i + 1].index : body.length);
     const pairs = [...block.matchAll(/\[\s*'([\w-]+)'\s*,\s*'([\w-]+)'\s*\]/g)].map((p) => [p[1], p[2]]);
+    const extra = block.match(/meadowAnims:\s*\[([^\]]*)\]/)?.[1] ?? '';
+    const meadowAnims = [...extra.matchAll(/'([\w-]+)'/g)].map((x) => x[1]);
     return {
       id: m[1],
       name: m[2],
       dex: m[3],
       portraits: unique([...BASE_PORTRAITS, ...pairs.map((p) => p[0])]),
-      anims: unique([...BASE_ANIMS, ...pairs.map((p) => p[1])]),
+      anims: unique([...BASE_ANIMS, ...pairs.map((p) => p[1]), ...meadowAnims]),
     };
   });
 }

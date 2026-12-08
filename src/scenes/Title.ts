@@ -4,6 +4,7 @@ import { ART_SCALE } from '../sprites/backdrops';
 import { SCALE } from '../config/view';
 import { DIR } from '../sprites/pmd';
 import { params } from '../state/params';
+import { POKEMON } from '../config/pokemon';
 import { save } from '../state/save';
 import { confirmDialog, h, mountUI, toast, uiRoot } from '../ui/dom';
 import { icon, muteButton } from '../ui/hud';
@@ -46,7 +47,7 @@ export class TitleScene extends Phaser.Scene {
     const buttons = h('div', { class: 'col', style: { gap: '10px', alignItems: 'stretch', width: '300px' } },
       h('button', { class: 'btn good big', onclick: () => this.go('Meadow') }, caught ? 'Ra đồng cỏ' : 'Bắt đầu'),
       caught > 0 || params.debug
-        ? h('button', { class: 'btn big', onclick: () => this.go('Home') }, `Về nhà (${params.debug ? 7 : caught} bạn)`)
+        ? h('button', { class: 'btn big', onclick: () => this.go('Home') }, `Về nhà (${params.debug ? POKEMON.length : caught} bạn)`)
         : null,
       h('button', { class: 'btn big', onclick: () => this.showGuide() }, 'Hướng dẫn động tác'),
       h('button', { class: 'btn big', onclick: () => this.go('Credits') }, 'Credits'),
@@ -59,7 +60,7 @@ export class TitleScene extends Phaser.Scene {
       this,
       h('div', { class: 'layer col', style: { alignItems: 'center', paddingTop: '60px', gap: '12px' } },
         h('h1', { style: { fontSize: '60px', color: 'var(--p-ui-border)', textShadow: '2px 2px 0 var(--p-cloud), 4px 4px 0 var(--p-ui-primary)' } }, 'Pokémon: Làm Quen & Vuốt Ve'),
-        h('p', { style: { margin: '0 0 16px', fontSize: '24px' } }, 'Gặp 7 Pokémon hoang dã, làm quen bằng động tác tay, ném bóng rồi đưa về nhà vuốt ve.'),
+        h('p', { style: { margin: '0 0 16px', fontSize: '24px' } }, `Gặp ${POKEMON.length} Pokémon hoang dã, làm quen bằng động tác tay, ném bóng rồi đưa về nhà vuốt ve.`),
         buttons),
     );
     mountUI(this, h('div', { class: 'abs', style: { right: '12px', top: '12px' } }, muteButton()));

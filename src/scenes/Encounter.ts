@@ -382,8 +382,8 @@ export class EncounterScene extends Phaser.Scene {
     const box = h('div', { class: 'panel col', style: { width: '520px', alignItems: 'center', gap: '16px', padding: '20px' } },
       h('div', { style: { fontSize: '52px', color: 'var(--p-ui-border)' } }, 'Chúc mừng!'),
       h('div', { class: 'center-text', style: { fontSize: '26px', lineHeight: '1.15' } },
-        'Bạn đã thu phục đủ 7 Pokémon bằng sự kiên nhẫn và những cái vuốt ve. Về nhà chơi với các bạn ấy nhé!'),
-      h('div', { class: 'row' }, ...Array.from({ length: 7 }, () => icon('heart', 18, 16))),
+        `Bạn đã thu phục đủ ${POKEMON.length} Pokémon bằng sự kiên nhẫn và những cái vuốt ve. Về nhà chơi với các bạn ấy nhé!`),
+      h('div', { class: 'row' }, ...Array.from({ length: POKEMON.length }, () => icon('heart', 18, 16))),
       h('button', { class: 'btn good big', onclick: () => this.go('Home') }, 'Về nhà'));
     mountUI(this, h('div', { class: 'modal-backdrop' }, box));
     starBurst(this, VIEW.width / 2, VIEW.height / 2, FX, 14);
