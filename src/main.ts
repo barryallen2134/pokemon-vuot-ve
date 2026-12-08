@@ -36,6 +36,8 @@ const game = new Phaser.Game({
 window.addEventListener('resize', () => {
   applyLayoutCss(computeLayout());
   game.scale.refresh();
+  // Kích thước #stage mới chỉ có sau khi trình duyệt dàn trang lại: đo lại ở khung hình sau
+  requestAnimationFrame(() => game.scale.refresh());
 });
 
 // Tiếng "tách" nhỏ khi bấm nút giao diện

@@ -479,14 +479,16 @@ export class EncounterScene extends Phaser.Scene {
           h('div', { style: { fontSize: '20px', lineHeight: '1.1' } }, def.personality))),
     );
 
-    const trust = scoreBar(300, BALANCE.ballThreshold);
-    const trustText = h('span', { style: { color: 'var(--p-ui-border)' } });
+    const trust = scoreBar(240, BALANCE.ballThreshold);
+    const trustText = h('span', { class: 'bar-num' });
     const balls = h('div', { class: 'row', style: { gap: '6px' } });
     mountUI(
       this,
       h('div', { class: 'abs panel col', style: { right: '12px', top: '12px', width: '328px', gap: '8px' } },
-        h('div', { class: 'row', style: { justifyContent: 'space-between' } }, h('span', {}, 'Tin tưởng'), trustText),
-        trust.el,
+        h('div', { class: 'row', style: { justifyContent: 'space-between' } },
+          h('span', { style: { fontSize: '26px' } }, 'Tin tưởng'),
+          h('span', { class: 'muted', style: { fontSize: '18px' } }, `vạch ${BALANCE.ballThreshold}: lấy bóng`)),
+        h('div', { class: 'bar-row' }, trust.el, trustText),
         h('div', { class: 'row', style: { justifyContent: 'space-between' } },
           h('div', { class: 'row', style: { gap: '8px' } }, h('span', { class: 'muted' }, 'Bóng'), balls),
           muteButton())),
@@ -507,7 +509,8 @@ export class EncounterScene extends Phaser.Scene {
   private renderTrust() {
     const t = this.trust;
     this.ui.trust.set(t, BALANCE.trustMax);
-    this.ui.trustText.textContent = `${t}/${BALANCE.trustMax}`;
+    this.ui.trustText.textContent = String(t);
+    this.ui.trustText.title = `${t}/${BALANCE.trustMax}`;
   }
 
   private renderBalls() {
