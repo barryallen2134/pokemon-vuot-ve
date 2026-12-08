@@ -4,6 +4,9 @@ import type { PokemonId } from '../config/pokemon';
 
 const fledUntil = new Map<PokemonId, number>();
 
+/** Vị trí camera đồng cỏ, để quay lại từ màn Làm quen vẫn thấy đúng chỗ cũ. */
+export const meadowView: { scrollX: number | null } = { scrollX: null };
+
 /** Con bỏ chạy quay lại đồng cỏ sau BALANCE.fleeReturnMs. */
 export function markFled(id: PokemonId) {
   fledUntil.set(id, Date.now() + BALANCE.fleeReturnMs);

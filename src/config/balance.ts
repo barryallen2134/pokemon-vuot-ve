@@ -47,5 +47,28 @@ export const BALANCE = {
     walkSpeed: 44,      // px/giây (canvas 960×540)
     dashSpeed: 140,     // Pikachu
     patrolSpeed: 56,    // Charmander
+
+    // 7 con mới (docs/UPGRADE.md mục 2 và Bước 4)
+    bulbasaurSitMs: [4000, 7000] as const,
+    bulbasaurSpeed: 26,
+    squirtleSpeed: 52,
+    togepiSpeed: 40,
+    togepiStopPx: 70,
+    piplupSpeed: 46,
+    piplupPoseEveryMs: 5000,
+    meowthSpeed: 120,
+    meowthRestMs: 1000,
+    mimikyuNoticePx: 100,
+    mimikyuRetreatPx: 60,
+    mimikyuRetreatMs: 1000,
+    mimikyuSpeed: 90,
+    mewLift: [30, 60] as const,
+    mewLoopMs: 9000,
+
+    /** Cuộn camera bằng phím mũi tên (px/giây) và bằng nút ở mép màn hình (px mỗi lần bấm). */
+    scrollKeySpeed: 700,
+    scrollButtonStep: 480,
+    /** Kéo quá số px này là cuộn, dưới là bấm chọn. */
+    dragThresholdPx: 8,
   },
 };

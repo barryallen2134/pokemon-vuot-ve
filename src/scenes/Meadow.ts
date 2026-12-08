@@ -1,39 +1,45 @@
 import Phaser from 'phaser';
 import { BALANCE } from '../config/balance';
-import { DIFFICULTY_NAMES, POKEMON, getPokemon, type PokemonId } from '../config/pokemon';
+import { MEADOW_LAYOUT as L, inPond, onBlock, type Point } from '../config/meadowLayout';
+import { DIFFICULTY_NAMES, POKEMON, type PokemonId } from '../config/pokemon';
+import { VIEW, WORLD, depthScale } from '../config/view';
+import { BEHAVIORS, wander, type Behavior, type MeadowWorld, type Wild } from '../behaviors';
 import { Actor, pickNearest } from '../sprites/actor';
-import { ART_SCALE, MEADOW, meadowObstacles, type Obstacle } from '../sprites/backdrops';
-import { VIEW, depthScale } from '../config/view';
-import { DIR, dirFromVector } from '../sprites/pmd';
-import { isAway, secondsUntilBack } from '../state/runtime';
+import { WORLD_PIXEL } from '../sprites/backdrops';
+import { iconKey } from '../sprites/pixelArt';
+import { DIR } from '../sprites/pmd';
+import { isAway, meadowView, secondsUntilBack } from '../state/runtime';
 import { save } from '../state/save';
 import { sfx } from '../audio/sfx';
 import { h, mountUI, toast } from '../ui/dom';
 import { muteButton } from '../ui/hud';
 
 const rand = (min: number, max: number) => min + Math.random() * (max - min);
-const pickOne = <T,>(arr: readonly T[]): T => arr[Math.floor(Math.random() * arr.length)];
+const MAX_SCROLL = WORLD.width - VIEW.width;
 
-interface Wild {
-  actor: Actor;
-  state: string;
-  /** Mốc thời gian (ms) cho lần đổi trạng thái tiếp theo. */
-  next: number;
-  bush?: number;
-  patrol?: { a: { x: number; y: number }; b: { x: number; y: number }; toB: boolean };
-  home?: { x: number; y: number };
+interface Drag {
+  startX: number;
+  startY: number;
+  scrollX: number;
+  dragging: boolean;
 }
 
-/** Màn Đồng cỏ: các con hoang dã đi lại theo tính cách, bấm vào để làm quen. */
+/** Màn Đồng cỏ: thế giới rộng gấp đôi màn hình, cuộn ngang; các con đi lại theo tính cách. */
 export class MeadowScene extends Phaser.Scene {
   private wilds: Wild[] = [];
-  private trees: Obstacle[] = [];
-  private bushes: Obstacle[] = [];
+  private world!: MeadowWorld;
   private nameTag!: HTMLElement;
   private awayInfo!: HTMLElement;
-  private hovered: Wild | null = null;
+  private edgeLeft!: HTMLButtonElement;
+  private edgeRight!: HTMLButtonElement;
+  private hoveredWild: Wild | null = null;
   private hoverSince = 0;
   private locked = false;
+  private drag: Drag | null = null;
+  private pointerWorld: Point | null = null;
+  private cursors?: Phaser.Types.Input.Keyboard.CursorKeys;
+  private lastEdge = '';
+  private lastAwayText = '';
 
   constructor() {
     super('Meadow');
@@ -41,28 +47,37 @@ export class MeadowScene extends Phaser.Scene {
 
   create() {
     this.wilds = [];
-    this.hovered = null;
+    this.hoveredWild = null;
     this.locked = false;
+    this.drag = null;
+    this.pointerWorld = null;
+    this.lastEdge = '';
+    this.lastAwayText = '';
     this.input.enabled = true;
 
-    this.add.image(0, 0, 'bg:meadow').setOrigin(0).setScale(ART_SCALE).setDepth(-100);
-    for (const t of MEADOW.trees) this.add.image(t.x, t.y, `obj:tree${t.v}`).setOrigin(0.5, 47 / 50).setScale(ART_SCALE).setDepth(t.y);
-    for (const b of MEADOW.bushes) this.add.image(b.x, b.y, 'obj:bush').setOrigin(0.5, 17 / 20).setScale(ART_SCALE).setDepth(b.y);
-    const obs = meadowObstacles();
-    this.trees = obs.slice(0, MEADOW.trees.length);
-    this.bushes = obs.slice(MEADOW.trees.length);
-    this.cameras.main.fadeIn(250);
+    const cam = this.cameras.main;
+    cam.setBounds(0, 0, WORLD.width, VIEW.height);
+    cam.setScroll(Phaser.Math.Clamp(meadowView.scrollX ?? 0, 0, MAX_SCROLL), 0);
+    cam.fadeIn(250);
 
+    this.buildWorld();
+    this.world = this.makeWorld();
     for (const p of POKEMON) {
       if (!save.isCaught(p.id) && !isAway(p.id)) this.spawn(p.id, false);
     }
-
     this.buildHud();
 
-    this.input.on('pointermove', (p: Phaser.Input.Pointer) => this.onHover(p.worldX, p.worldY));
-    this.input.on('pointerdown', (p: Phaser.Input.Pointer) => this.onClick(p.worldX, p.worldY));
-    this.input.on('gameout', () => this.onHover(-100, -100));
+    this.input.on('pointerdown', (p: Phaser.Input.Pointer) => this.onDown(p));
+    this.input.on('pointermove', (p: Phaser.Input.Pointer) => this.onMove(p));
+    this.input.on('pointerup', (p: Phaser.Input.Pointer) => this.onUp(p, true));
+    this.input.on('pointerupoutside', (p: Phaser.Input.Pointer) => this.onUp(p, false));
+    this.input.on('gameout', () => {
+      this.pointerWorld = null;
+      this.setHover(null);
+    });
+    this.cursors = this.input.keyboard?.createCursorKeys();
 
+    // Lúc 'shutdown' camera đã bị gỡ, nên vị trí cuộn được lưu trong update()
     this.events.once('shutdown', () => {
       this.input.setDefaultCursor('default');
       for (const w of this.wilds) w.actor.destroy();
@@ -71,50 +86,54 @@ export class MeadowScene extends Phaser.Scene {
   }
 
   // ---------------------------------------------------------------------------
+  // Dựng cảnh
+  // ---------------------------------------------------------------------------
+
+  private buildWorld() {
+    this.add.image(0, 0, 'bg:meadowWorld').setOrigin(0).setScale(WORLD_PIXEL).setDepth(-100);
+    for (const t of L.trees) {
+      this.add.image(t.x, t.y, `obj:tree${t.v}`).setOrigin(0.5, 47 / 50).setScale(depthScale(t.y)).setDepth(t.y);
+    }
+    for (const b of L.bushes) {
+      this.add.image(b.x, b.y, 'obj:bush').setOrigin(0.5, 17 / 20).setScale(depthScale(b.y)).setDepth(b.y);
+    }
+    // Điểm lấp lánh của Meowth
+    for (const [i, s] of L.sparkles.entries()) {
+      const star = this.add.image(s.x, s.y - 6, iconKey('star')).setScale(depthScale(s.y) - 1).setDepth(s.y - 1).setAlpha(0.3);
+      this.tweens.add({ targets: star, alpha: 1, duration: 700, yoyo: true, repeat: -1, delay: i * 230, ease: 'Sine.easeInOut' });
+    }
+  }
+
+  private makeWorld(): MeadowWorld {
+    return {
+      scene: this,
+      blocked: (x, y, who, fx, fy) => this.blocked(x, y, who, fx, fy),
+      randomNear: (a, minR, maxR) => this.randomNear(a, minR, maxR),
+      randomFreeSpot: (who) => this.randomFreeSpot(who),
+      others: (self) => this.wilds.filter((w) => w !== self && w.actor.sprite.visible && w.actor.sprite.alpha > 0.3),
+      pointer: () => (this.drag?.dragging ? null : this.pointerWorld),
+      hovered: () => ({ wild: this.hoveredWild, since: this.hoverSince }),
+      clearHover: () => this.setHover(null),
+      bubble: (a, text) => this.bubble(a, text),
+    };
+  }
+
+  // ---------------------------------------------------------------------------
   // Sinh ra và di chuyển
   // ---------------------------------------------------------------------------
 
+  private behaviorOf(w: Wild): Behavior {
+    return BEHAVIORS[w.actor.def.meadow] ?? wander;
+  }
+
   private spawn(id: PokemonId, fadeIn: boolean) {
-    const def = getPokemon(id);
-    let pos = { x: VIEW.width / 2, y: 400 };
-    const w: Partial<Wild> = { state: 'idle', next: this.time.now + rand(300, 1500) };
-    switch (def.meadow) {
-      case 'hide': {
-        w.bush = 0;
-        const b = MEADOW.bushes[0];
-        pos = { x: b.x, y: b.y - 10 };
-        w.state = 'hidden';
-        break;
-      }
-      case 'slow':
-        pos = { x: 808, y: 356 };
-        break;
-      case 'bounce':
-        pos = { x: 372, y: 428 };
-        w.home = pos;
-        break;
-      case 'dash':
-        pos = { x: 600, y: 392 };
-        break;
-      case 'patrol':
-        pos = { x: 320, y: 236 };
-        w.patrol = { a: { x: 320, y: 236 }, b: { x: 584, y: 236 }, toB: true };
-        break;
-      case 'sleep':
-        pos = { x: VIEW.width / 2, y: Math.round(MEADOW.pathY(VIEW.width / 2)) + 4 };
-        break;
-      case 'phase':
-        pos = this.randomFreeSpot(id);
-        w.state = 'visible';
-        w.next = this.time.now + BALANCE.meadow.gengarVisibleMs;
-        break;
-    }
-    const actor = new Actor(this, id, pos.x, pos.y, depthScale(pos.y));
+    const p = L.spawn[id];
+    const actor = new Actor(this, id, p.x, p.y, depthScale(p.y));
     actor.blocked = (x, y, fx, fy) => this.blocked(x, y, id, fx, fy);
-    if (def.meadow === 'dash') actor.sprite.anims.timeScale = 1.8;
-    if (def.meadow === 'bounce') actor.play('Hop', DIR.down);
-    const wild = { ...w, actor } as Wild;
-    this.wilds.push(wild);
+    const w: Wild = { actor, state: 'idle', next: this.time.now + rand(300, 1500), mem: {} };
+    this.behaviorOf(w).init?.(w, this.world);
+    actor.setScale(depthScale(actor.y));
+    this.wilds.push(w);
     if (fadeIn) {
       actor.setAlpha(0);
       this.tweens.addCounter({ from: 0, to: 1, duration: 600, onUpdate: (t) => actor.setAlpha(t.getValue() ?? 1) });
@@ -126,43 +145,46 @@ export class MeadowScene extends Phaser.Scene {
   }
 
   /**
-   * Không ra ngoài biên, không xuyên cây; Eevee được nấp sau bụi; ai cũng phải vòng qua Snorlax.
-   * Có (fromX, fromY) thì chỉ chặn khi bước đi làm con vật lún sâu hơn vào vật cản,
-   * nhờ vậy con nào lỡ nằm trong vùng chắn (ví dụ Snorlax quay lại đúng chỗ nó đứng) vẫn đi ra được.
+   * Chỉ đi trong khoảng minGroundY–maxGroundY, tránh cây, ao, bậc đất; Eevee được nấp sau bụi;
+   * ai cũng phải vòng qua Snorlax. Có (fromX, fromY) thì chỉ chặn khi bước đi lún sâu hơn vào
+   * vật cản, nhờ vậy con nào lỡ nằm trong vùng chắn vẫn đi ra được.
    */
   private blocked(x: number, y: number, who: PokemonId, fromX?: number, fromY?: number): boolean {
     const hasFrom = fromX !== undefined && fromY !== undefined;
-    const b = MEADOW.bounds;
-    const outside = (px: number, py: number) =>
-      Math.max(b.left - px, px - b.right, b.top - py, py - b.bottom, 0);
+    const b = L.bounds;
+    const outside = (px: number, py: number) => Math.max(b.left - px, px - b.right, b.top - py, py - b.bottom, 0);
     if (outside(x, y) > 0 && (!hasFrom || outside(x, y) >= outside(fromX, fromY))) return true;
     const hits = (ox: number, oy: number, r: number, sy = 1) => {
       const d = Math.hypot(x - ox, (y - oy) * sy);
       if (d >= r) return false;
       return !hasFrom || d <= Math.hypot(fromX - ox, (fromY - oy) * sy);
     };
-    for (const o of this.trees) if (hits(o.x, o.y, o.r)) return true;
-    if (who !== 'eevee') for (const o of this.bushes) if (hits(o.x, o.y, o.r)) return true;
+    for (const t of L.trees) if (hits(t.x, t.y, 8 * depthScale(t.y), 1.6)) return true;
+    if (who !== 'eevee') for (const o of L.bushes) if (hits(o.x, o.y - 6, 11 * depthScale(o.y), 1.6)) return true;
+    if (who !== 'mew') {
+      if (inPond(x, y, 18) && (!hasFrom || !inPond(fromX, fromY, 18) || pondDepth(x, y) >= pondDepth(fromX, fromY))) return true;
+      if (onBlock(x, y, 10) && (!hasFrom || !onBlock(fromX, fromY, 10))) return true;
+    }
     const s = this.snorlax();
-    if (s && who !== 'snorlax' && hits(s.x, s.y, 48, 1.4)) return true;
+    if (s && who !== 'snorlax' && hits(s.x, s.y, 14 * s.scale, 1.4)) return true;
     return false;
   }
 
-  private randomFreeSpot(who: PokemonId) {
-    const b = MEADOW.bounds;
-    for (let i = 0; i < 60; i++) {
+  private randomFreeSpot(who: PokemonId): Point {
+    const b = L.bounds;
+    for (let i = 0; i < 80; i++) {
       const x = rand(b.left + 32, b.right - 32);
-      const y = rand(b.top + 32, b.bottom - 20);
+      const y = rand(b.top + 10, b.bottom - 10);
       if (!this.blocked(x, y, who) && !this.blocked(x, y - 20, who)) return { x, y };
     }
-    return { x: VIEW.width / 2, y: 440 };
+    return { x: WORLD.width / 2, y: 440 };
   }
 
-  private randomNear(a: Actor, minR: number, maxR: number) {
+  private randomNear(a: Actor, minR: number, maxR: number): Point | null {
     for (let i = 0; i < 16; i++) {
       const ang = Math.random() * Math.PI * 2;
       const r = rand(minR, maxR);
-      const t = { x: a.x + Math.cos(ang) * r, y: a.y + Math.sin(ang) * r * 0.75 };
+      const t = { x: a.x + Math.cos(ang) * r, y: a.y + Math.sin(ang) * r * 0.6 };
       if (!this.blocked(t.x, t.y, a.id)) return t;
     }
     return null;
@@ -179,258 +201,119 @@ export class MeadowScene extends Phaser.Scene {
     }
     this.renderAway();
 
+    // Phím mũi tên cuộn camera
+    if (!this.locked && this.cursors) {
+      const dir = (this.cursors.right.isDown ? 1 : 0) - (this.cursors.left.isDown ? 1 : 0);
+      if (dir) this.scrollTo(this.cameras.main.scrollX + (dir * BALANCE.meadow.scrollKeySpeed * delta) / 1000);
+    }
+
     for (const w of this.wilds) {
       w.actor.update(delta);
+      if (!this.locked) this.behaviorOf(w).update(w, this.world, time, delta);
       w.actor.setScale(depthScale(w.actor.y, w.actor.scale));
-      this.think(w, time);
     }
-
-    // Psyduck phản ứng trễ 1 giây khi rê chuột vào
-    const hv = this.hovered;
-    if (hv && hv.actor.def.meadow === 'slow' && hv.state !== 'noticed' && time - this.hoverSince >= BALANCE.meadow.psyduckDelayMs) {
-      hv.state = 'noticed';
-      const p = this.input.activePointer;
-      hv.actor.play('Idle', dirFromVector(p.worldX - hv.actor.x, p.worldY - hv.actor.y));
-      this.bubble(hv.actor, '?');
-    }
-  }
-
-  private think(w: Wild, time: number) {
-    const a = w.actor;
-    const def = a.def;
-    switch (def.meadow) {
-      case 'dash': {
-        // Chạy nhanh, đổi hướng liên tục
-        if (time < w.next && a.moving) return;
-        if (time < w.next && !a.moving && w.state === 'pause') return;
-        if (Math.random() < 0.15) {
-          a.stop();
-          w.state = 'pause';
-          w.next = time + rand(400, 900);
-          return;
-        }
-        const t = this.randomNear(a, 60, 160);
-        w.state = 'run';
-        w.next = time + rand(350, 900);
-        if (t) a.walkTo(t.x, t.y, { speed: BALANCE.meadow.dashSpeed, onBlocked: () => (w.next = 0) });
-        return;
-      }
-      case 'patrol': {
-        // Đi tuần qua lại giữa hai điểm, dừng ở hai đầu
-        if (a.moving || time < w.next || !w.patrol) return;
-        const pt = w.patrol;
-        const dest = pt.toB ? pt.b : pt.a;
-        const arrive = () => {
-          pt.toB = !pt.toB;
-          a.idle(pt.toB ? DIR.right : DIR.left);
-          w.next = this.time.now + rand(900, 1600);
-        };
-        a.walkTo(dest.x, dest.y, { speed: BALANCE.meadow.patrolSpeed, onArrive: arrive, onBlocked: arrive });
-        return;
-      }
-      case 'sleep':
-        // Ngủ chắn giữa đường, không bao giờ dậy
-        if (a.anim !== 'Sleep') a.play('Sleep');
-        return;
-      case 'bounce': {
-        // Nhảy tưng tưng một chỗ, thỉnh thoảng nhích sang bên cạnh
-        if (a.moving || time < w.next) return;
-        if (w.state === 'idle' && Math.random() < 0.6) {
-          a.play('Hop', a.dir);
-          w.state = 'hop';
-          w.next = time + rand(3000, 6000);
-          return;
-        }
-        const home = w.home ?? { x: a.x, y: a.y };
-        const t = { x: home.x + rand(-44, 44), y: home.y + rand(-24, 24) };
-        w.state = 'idle';
-        if (this.blocked(t.x, t.y, a.id)) {
-          w.next = time + 500;
-          return;
-        }
-        a.walkTo(t.x, t.y, {
-          speed: BALANCE.meadow.walkSpeed,
-          onArrive: () => {
-            a.play('Hop', DIR.down);
-            w.state = 'hop';
-            w.next = this.time.now + rand(3000, 6000);
-          },
-          onBlocked: () => (w.next = this.time.now + 500),
-        });
-        w.next = Infinity;
-        return;
-      }
-      case 'slow':
-        // Đứng yên, thỉnh thoảng quay đầu chậm chạp
-        if (w.state === 'noticed' || time < w.next) return;
-        a.idle(pickOne([DIR.down, DIR.downLeft, DIR.downRight, DIR.left, DIR.right]));
-        w.next = time + rand(4000, 8000);
-        return;
-      case 'hide':
-        this.thinkEevee(w, time);
-        return;
-      case 'phase':
-        this.thinkGengar(w, time);
-        return;
-      default:
-        this.wander(w, time);
-    }
-  }
-
-  /** Con chưa có cách di chuyển riêng: đi lang thang, nghỉ một lúc rồi đi tiếp. */
-  private wander(w: Wild, time: number) {
-    const a = w.actor;
-    if (a.moving || time < w.next) return;
-    const t = this.randomNear(a, 60, 160);
-    const rest = () => (w.next = this.time.now + rand(1200, 3500));
-    w.next = Infinity;
-    if (t) a.walkTo(t.x, t.y, { speed: BALANCE.meadow.walkSpeed, onArrive: rest, onBlocked: rest });
-    else rest();
-  }
-
-  /** Eevee nấp sau bụi cỏ, thỉnh thoảng ló ra nhìn rồi lại nấp, đôi khi chạy sang bụi khác. */
-  private thinkEevee(w: Wild, time: number) {
-    const a = w.actor;
-    if (a.moving || time < w.next) return;
-    const bush = MEADOW.bushes[w.bush ?? 0];
-    const hidePos = { x: bush.x, y: bush.y - 10 };
-    switch (w.state) {
-      case 'hidden': {
-        const side = Math.random() < 0.5 ? -1 : 1;
-        const peek = { x: bush.x + side * 34, y: bush.y + 6 };
-        w.state = 'peeking';
-        w.next = Infinity;
-        const look = () => {
-          a.play('LookUp', DIR.down);
-          w.next = this.time.now + rand(1800, 3000);
-        };
-        a.walkTo(peek.x, peek.y, { speed: 52, onArrive: look, onBlocked: look });
-        return;
-      }
-      case 'peeking': {
-        w.next = Infinity;
-        const settle = () => {
-          a.idle(DIR.down);
-          w.state = 'hidden';
-          w.next = this.time.now + rand(2500, 4500);
-        };
-        if (Math.random() < 0.35) {
-          const others = MEADOW.bushes.map((_, i) => i).filter((i) => i !== w.bush);
-          const target = pickOne(others);
-          const nb = MEADOW.bushes[target];
-          a.walkTo(nb.x, nb.y - 10, {
-            speed: 68,
-            onArrive: () => {
-              w.bush = target;
-              settle();
-            },
-            onBlocked: () => a.walkTo(hidePos.x, hidePos.y, { speed: 68, onArrive: settle, onBlocked: settle }),
-          });
-        } else {
-          a.walkTo(hidePos.x, hidePos.y, { speed: 52, onArrive: settle, onBlocked: settle });
-        }
-        return;
-      }
-      default:
-        w.state = 'hidden';
-        w.next = time + 1000;
-    }
-  }
-
-  /** Gengar hiện 4 giây (lang thang chậm), ẩn 2 giây rồi hiện ở chỗ khác. Lúc ẩn không bấm được. */
-  private thinkGengar(w: Wild, time: number) {
-    const a = w.actor;
-    const m = BALANCE.meadow;
-    if (w.state === 'visible') {
-      if (time >= w.next) {
-        w.state = 'fading';
-        a.stop();
-        if (this.hovered === w) this.onHover(-100, -100);
-        this.tweens.addCounter({
-          from: 1, to: 0, duration: 300,
-          onUpdate: (t) => a.setAlpha(t.getValue() ?? 0),
-          onComplete: () => {
-            a.setVisible(false);
-            w.state = 'hidden';
-            w.next = this.time.now + m.gengarHiddenMs - 300;
-          },
-        });
-        return;
-      }
-      if (!a.moving && Math.random() < 0.02) {
-        const t = this.randomNear(a, 20, 60);
-        if (t) a.walkTo(t.x, t.y, { speed: 28 });
-      }
-    } else if (w.state === 'hidden' && time >= w.next) {
-      const spot = this.randomFreeSpot(a.id);
-      a.setPos(spot.x, spot.y);
-      a.setVisible(true);
-      a.setAlpha(0);
-      w.state = 'appearing';
-      this.tweens.addCounter({
-        from: 0, to: 1, duration: 300,
-        onUpdate: (t) => a.setAlpha(t.getValue() ?? 1),
-        onComplete: () => {
-          w.state = 'visible';
-          w.next = this.time.now + m.gengarVisibleMs - 300;
-        },
-      });
-    }
+    this.renderEdges();
+    meadowView.scrollX = this.cameras.main.scrollX;
   }
 
   // ---------------------------------------------------------------------------
-  // Chuột: rê để xem tên, bấm để làm quen
+  // Chuột và ngón tay: kéo quá 8 px là cuộn, dưới 8 px là bấm chọn
   // ---------------------------------------------------------------------------
 
-  private pick(x: number, y: number): Wild | null {
-    const pickable = this.wilds.filter((w) => w.actor.def.meadow !== 'phase' || w.state === 'visible' || w.state === 'appearing');
-    return pickNearest(pickable, (w) => w.actor, x, y);
+  private toWorld(p: Phaser.Input.Pointer): Point {
+    const v = this.cameras.main.getWorldPoint(p.x, p.y);
+    return { x: v.x, y: v.y };
   }
 
-  private onHover(x: number, y: number) {
+  private onDown(p: Phaser.Input.Pointer) {
     if (this.locked) return;
-    const w = this.pick(x, y);
-    if (w !== this.hovered) {
-      if (this.hovered?.state === 'noticed') {
-        this.hovered.state = 'idle';
-        this.hovered.next = this.time.now + 1500;
+    this.drag = { startX: p.x, startY: p.y, scrollX: this.cameras.main.scrollX, dragging: false };
+  }
+
+  private onMove(p: Phaser.Input.Pointer) {
+    if (this.locked) return;
+    const d = this.drag;
+    if (d && p.isDown) {
+      const dx = p.x - d.startX;
+      const dy = p.y - d.startY;
+      if (!d.dragging && Math.hypot(dx, dy) > BALANCE.meadow.dragThresholdPx) {
+        d.dragging = true;
+        this.setHover(null);
+        this.input.setDefaultCursor('grabbing');
       }
-      this.hovered = w;
+      if (d.dragging) {
+        this.scrollTo(d.scrollX - dx);
+        return;
+      }
+    }
+    this.pointerWorld = this.toWorld(p);
+    this.onHover(this.pointerWorld);
+  }
+
+  private onUp(p: Phaser.Input.Pointer, inside: boolean) {
+    const d = this.drag;
+    this.drag = null;
+    if (this.locked || !d) return;
+    if (d.dragging) {
+      this.input.setDefaultCursor('default');
+      if (inside) this.onHover(this.toWorld(p));
+      return;
+    }
+    if (inside) this.onClick(this.toWorld(p));
+  }
+
+  private scrollTo(x: number) {
+    this.cameras.main.setScroll(Phaser.Math.Clamp(x, 0, MAX_SCROLL), 0);
+  }
+
+  private scrollBy(dx: number) {
+    const cam = this.cameras.main;
+    const target = Phaser.Math.Clamp(cam.scrollX + dx, 0, MAX_SCROLL);
+    this.tweens.add({ targets: cam, scrollX: target, duration: 350, ease: 'Sine.easeInOut' });
+  }
+
+  private pick(at: Point): Wild | null {
+    const pickable = this.wilds.filter((w) => this.behaviorOf(w).pickable?.(w) ?? true);
+    return pickNearest(pickable, (w) => w.actor, at.x, at.y);
+  }
+
+  private setHover(w: Wild | null) {
+    if (w !== this.hoveredWild) {
+      this.hoveredWild = w;
       this.hoverSince = this.time.now;
     }
-    this.input.setDefaultCursor(w ? 'pointer' : 'default');
+    if (!this.drag?.dragging) this.input.setDefaultCursor(w ? 'pointer' : 'default');
     if (!w) {
       this.nameTag.style.display = 'none';
       return;
     }
     const d = w.actor.def;
     this.nameTag.style.display = 'block';
-    this.nameTag.style.left = `${Math.round(w.actor.x)}px`;
-    this.nameTag.style.top = `${Math.round(w.actor.headY() - 6)}px`;
+    this.placeTag(this.nameTag, w.actor, 6);
     this.nameTag.textContent = `${d.name} · ${DIFFICULTY_NAMES[d.difficulty]}`;
   }
 
-  private onClick(x: number, y: number) {
+  private onHover(at: Point) {
     if (this.locked) return;
-    const w = this.pick(x, y);
+    this.setHover(this.pick(at));
+  }
+
+  private onClick(at: Point) {
+    const w = this.pick(at);
     if (!w) return;
     this.locked = true;
     this.nameTag.style.display = 'none';
     sfx.click();
     const a = w.actor;
     a.stop(false);
-    if (a.def.meadow === 'slow') {
-      // Psyduck phản ứng trễ 1 giây
-      this.time.delayedCall(BALANCE.meadow.psyduckDelayMs, () => {
-        a.idle(DIR.down);
-        this.bubble(a, '!');
-        this.time.delayedCall(350, () => this.startEncounter(a.id));
-      });
-      return;
+    const beh = this.behaviorOf(w);
+    let wait = 300;
+    if (beh.onPicked) wait = beh.onPicked(w, this.world);
+    if (a.def.meadow !== 'slow') {
+      if (a.def.meadow !== 'sleep' && a.def.meadow !== 'fly') a.idle(DIR.down);
+      this.bubble(a, '!');
     }
-    if (a.def.meadow !== 'sleep') a.idle(DIR.down);
-    this.bubble(a, '!');
-    this.time.delayedCall(300, () => this.startEncounter(a.id));
+    this.time.delayedCall(wait, () => this.startEncounter(a.id));
   }
 
   private startEncounter(id: PokemonId) {
@@ -439,8 +322,15 @@ export class MeadowScene extends Phaser.Scene {
     this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Encounter', { id }));
   }
 
+  /** Đặt một nhãn HTML trên đầu con vật (đổi tọa độ thế giới sang màn hình). */
+  private placeTag(el: HTMLElement, a: Actor, gap: number) {
+    el.style.left = `${Math.round(a.x - this.cameras.main.scrollX)}px`;
+    el.style.top = `${Math.round(a.headY() - gap)}px`;
+  }
+
   private bubble(a: Actor, text: string) {
-    const el = mountUI(this, h('div', { class: 'name-tag', style: { left: `${Math.round(a.x)}px`, top: `${Math.round(a.headY() - (this.nameTag.style.display === 'block' ? 34 : 6))}px`, fontSize: '26px', color: 'var(--p-ui-border)' } }, text));
+    const el = mountUI(this, h('div', { class: 'name-tag', style: { fontSize: '26px', color: 'var(--p-ui-border)' } }, text));
+    this.placeTag(el, a, this.nameTag.style.display === 'block' ? 40 : 6);
     this.time.delayedCall(900, () => el.remove());
   }
 
@@ -463,7 +353,12 @@ export class MeadowScene extends Phaser.Scene {
         h('button', { class: 'btn ghost', onclick: () => this.go('Title') }, 'Menu'),
         muteButton()),
     );
-    this.awayInfo = mountUI(this, h('div', { class: 'abs panel muted', style: { left: '12px', top: '48px', padding: '4px 10px 2px', fontSize: '20px', display: 'none' } }));
+    this.awayInfo = mountUI(this, h('div', { class: 'abs panel muted', style: { left: '12px', top: '52px', padding: '4px 10px 2px', fontSize: '20px', display: 'none' } }));
+
+    // Nút cuộn ở hai mép, kèm số Pokémon chưa bắt ở phía đó
+    this.edgeLeft = mountUI(this, h('button', { class: 'btn edge-btn', style: { left: '8px' }, title: 'Cuộn sang trái (phím ←)', onclick: () => this.scrollBy(-BALANCE.meadow.scrollButtonStep) }));
+    this.edgeRight = mountUI(this, h('button', { class: 'btn edge-btn', style: { right: '8px' }, title: 'Cuộn sang phải (phím →)', onclick: () => this.scrollBy(BALANCE.meadow.scrollButtonStep) }));
+
     if (count >= POKEMON.length) {
       mountUI(
         this,
@@ -475,13 +370,38 @@ export class MeadowScene extends Phaser.Scene {
       mountUI(
         this,
         h('div', { class: 'abs panel muted', style: { left: '12px', bottom: '12px', padding: '4px 10px 2px', fontSize: '20px' } },
-          'Rê chuột để xem tên, bấm vào một Pokémon để làm quen'),
+          'Kéo hoặc dùng phím ← → để đi tiếp, bấm vào một Pokémon để làm quen'),
       );
     }
     this.nameTag = mountUI(this, h('div', { class: 'name-tag', style: { display: 'none' } }));
+    this.renderEdges();
   }
 
-  private lastAwayText = '';
+  /** Mũi tên ở mép: số con chưa bắt nằm ngoài màn hình về phía đó. */
+  private renderEdges() {
+    const x0 = this.cameras.main.scrollX;
+    let left = 0;
+    let right = 0;
+    for (const w of this.wilds) {
+      if (!w.actor.sprite.visible) continue;
+      if (w.actor.x < x0 - 10) left++;
+      else if (w.actor.x > x0 + VIEW.width + 10) right++;
+    }
+    const atStart = x0 <= 0.5;
+    const atEnd = x0 >= MAX_SCROLL - 0.5;
+    const key = `${left}|${right}|${atStart}|${atEnd}`;
+    if (key === this.lastEdge) return;
+    this.lastEdge = key;
+    const render = (btn: HTMLButtonElement, arrow: string, n: number, disabled: boolean, before: boolean) => {
+      btn.disabled = disabled;
+      btn.classList.toggle('has-wild', n > 0);
+      btn.textContent = n > 0 ? (before ? `${arrow} ${n}` : `${n} ${arrow}`) : arrow;
+      btn.setAttribute('aria-label', n > 0 ? `Còn ${n} Pokémon chưa bắt ở phía này` : 'Cuộn');
+    };
+    render(this.edgeLeft, '◀', left, atStart, true);
+    render(this.edgeRight, '▶', right, atEnd, false);
+  }
+
   private renderAway() {
     const away = POKEMON.filter((p) => !save.isCaught(p.id) && isAway(p.id));
     const text = away.map((p) => `${p.name} (${secondsUntilBack(p.id)}s)`).join(', ');
@@ -497,4 +417,10 @@ export class MeadowScene extends Phaser.Scene {
     this.cameras.main.fadeOut(200);
     this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start(scene));
   }
+}
+
+/** Độ sâu tương đối trong ao (lớn hơn là gần tâm hơn): bước ra xa tâm thì cho đi. */
+function pondDepth(x: number, y: number): number {
+  const p = L.pond;
+  return -(((x - p.x) / p.rx) ** 2 + ((y - p.y) / p.ry) ** 2);
 }

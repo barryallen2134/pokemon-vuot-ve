@@ -32,7 +32,7 @@ export class Actor {
    */
   blocked: (x: number, y: number, fromX: number, fromY: number) => boolean = () => false;
 
-  private scene: Phaser.Scene;
+  readonly scene: Phaser.Scene;
   private move: (MoveOpts & { tx: number; ty: number }) | null = null;
   private exprTimer: Phaser.Time.TimerEvent | null = null;
   private body: { w: number; h: number };

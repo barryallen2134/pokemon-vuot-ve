@@ -168,6 +168,20 @@ kbd {
   pointer-events: none;
 }
 
+/* ---------- Nút cuộn ở hai mép đồng cỏ ---------- */
+.btn.edge-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  min-width: 56px;
+  padding: 10px 10px 8px;
+  font-size: 22px;
+  opacity: 0.75;
+}
+.btn.edge-btn:active { transform: translateY(calc(-50% + 2px)); }
+.btn.edge-btn.has-wild { opacity: 1; background: var(--p-ui-primary); }
+.btn.edge-btn:disabled { opacity: 0.3; }
+
 /* ---------- Hộp thoại ---------- */
 .modal-backdrop {
   position: absolute;

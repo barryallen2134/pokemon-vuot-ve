@@ -2,6 +2,8 @@
 // Dùng seed cố định để bản đồ không đổi mỗi lần tải. Màu chỉ lấy từ src/config/palette.ts.
 import type Phaser from 'phaser';
 import { PALETTE as P, SHADOW_ALPHA } from '../config/palette';
+import { MEADOW_LAYOUT as L, inPond } from '../config/meadowLayout';
+import { VIEW, WORLD } from '../config/view';
 /** Nền vẽ ở cỡ 480×270 rồi phóng ART_SCALE lần khi hiện lên canvas 960×540. */
 export const ART_SCALE = 2;
 const W = 480;
@@ -371,11 +373,58 @@ function drawShadow(): HTMLCanvasElement {
   return c;
 }
 
+// ---------------------------------------------------------------------------
+// Đồng cỏ rộng WORLD.width (tạm thời phẳng; Bước 5 thay bằng nhiều lớp)
+// ---------------------------------------------------------------------------
+
+/** Mỗi điểm ảnh nền đồng cỏ rộng 4 px trên canvas. */
+export const WORLD_PIXEL = 4;
+
+function drawMeadowWorld(): HTMLCanvasElement {
+  const K4 = WORLD_PIXEL;
+  const w = WORLD.width / K4;
+  const h = VIEW.height / K4;
+  const horizon = Math.round(WORLD.horizonY / K4);
+  const [c, ctx] = makeCanvas(w, h);
+  const rand = mulberry32(L.seed);
+  rect(ctx, 0, 0, w, horizon, P.skyTop);
+  rect(ctx, 0, Math.round(horizon * 0.6), w, horizon, P.skyHorizon);
+  rect(ctx, 0, horizon, w, h - horizon, P.grass);
+  for (let i = 0; i < 120; i++) {
+    ellipse(ctx, rand() * w, horizon + 4 + rand() * (h - horizon), 6 + rand() * 14, 2 + rand() * 4, rand() < 0.5 ? P.grassLight : P.grassDark);
+  }
+  // Đường mòn
+  for (let x = 0; x < w; x++) {
+    const cy = L.pathY(x * K4) / K4;
+    const half = L.pathHalf / K4;
+    rect(ctx, x, Math.round(cy - half), 1, Math.round(half * 2), P.path);
+    rect(ctx, x, Math.round(cy + half) - 1, 1, 1, P.pathEdge);
+  }
+  // Ao
+  const p = L.pond;
+  ellipse(ctx, p.x / K4, p.y / K4, p.rx / K4 + 1, p.ry / K4 + 1, P.dirtEdge);
+  ellipse(ctx, p.x / K4, p.y / K4, p.rx / K4, p.ry / K4, P.water);
+  // Bậc đất
+  for (const b of L.blocks) {
+    rect(ctx, b.x0 / K4, b.y0 / K4, (b.x1 - b.x0) / K4, (b.y1 - b.y0) / K4, P.grassLight);
+    rect(ctx, b.x0 / K4, b.y1 / K4, (b.x1 - b.x0) / K4, b.face / K4, P.dirtFront);
+  }
+  // Hoa
+  for (let i = 0; i < 90; i++) {
+    const x = Math.floor(rand() * w);
+    const y = horizon + 3 + Math.floor(rand() * (h - horizon - 3));
+    if (inPond(x * K4, y * K4, 12)) continue;
+    rect(ctx, x, y, 1, 1, [P.flowerPink, P.flowerYellow, P.flowerWhite][i % 3]);
+  }
+  return c;
+}
+
 export function registerBackdrops(textures: Phaser.Textures.TextureManager) {
   const add = (key: string, canvas: HTMLCanvasElement) => {
     if (!textures.exists(key)) textures.addCanvas(key, canvas);
   };
   add('bg:meadow', drawMeadow());
+  add('bg:meadowWorld', drawMeadowWorld());
   add('bg:room', drawRoom());
   add('bg:encounter', drawEncounter());
   add('obj:tree0', drawTree(0));
