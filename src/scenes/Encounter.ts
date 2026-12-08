@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { BALANCE } from '../config/balance';
 import { DIFFICULTY_NAMES, POKEMON, expressionFor, isPokemonId, type PokemonId } from '../config/pokemon';
-import { engine, ensureGestureInput, setGesturePanelVisible } from '../gesture';
+import { engine, ensureGestureInput, setGesturePanelCovered, setGesturePanelVisible } from '../gesture';
 import type { GestureLabel } from '../gesture/types';
 import { afterMiss, applyTrust, canTakeBall, reactionTo, rollCatch, trustDelta } from '../logic/rules';
 import { Actor } from '../sprites/actor';
@@ -21,6 +21,17 @@ import { h, mountUI } from '../ui/dom';
 import { icon, muteButton, portrait, scoreBar } from '../ui/hud';
 
 type State = 'petting' | 'aiming' | 'throwing' | 'shaking' | 'caught' | 'escaped';
+
+/** Nội dung khung lời dẫn. actions bỏ trống thì giữ nguyên các nút đang có. */
+interface Message {
+  title?: string;
+  text?: string;
+  actions?: HTMLElement[];
+  wide?: boolean;
+}
+
+/** Lời "Trượt rồi!" hiện bao lâu trước khi về lời dẫn của trạng thái tiếp theo. */
+const MISS_NOTE_MS = 1500;
 
 /** Chỗ Pokémon đứng (x, groundY) trên ụ cỏ và chỗ tay cầm bóng (docs/FIX-ENCOUNTER.md). */
 const SPOT = ENCOUNTER_SPOT;
@@ -54,6 +65,10 @@ export class EncounterScene extends Phaser.Scene {
   private farLayers: { obj: Phaser.GameObjects.Components.Transform; x: number; y: number; k: number }[] = [];
   private parallax = { x: 0, y: 0 };
   private reduced = false;
+  /** Tăng mỗi lần đổi lời dẫn, để lời cũ hẹn giờ không ghi đè lời mới. */
+  private msgSerial = 0;
+  /** Lời dẫn của trạng thái hiện tại, để trả lại sau lời "Trượt rồi!". */
+  private stateMsg: Message = {};
 
   private ui!: {
     portrait: ReturnType<typeof portrait>;
@@ -110,6 +125,7 @@ export class EncounterScene extends Phaser.Scene {
       engine.onPet = () => {};
       engine.onThrow = () => {};
       engine.setMode('pet');
+      setGesturePanelCovered(false);
       setGesturePanelVisible(false);
       kb?.off('keydown-B');
       kb?.off('keydown-ESC');
@@ -158,32 +174,49 @@ export class EncounterScene extends Phaser.Scene {
   // Máy trạng thái
   // ---------------------------------------------------------------------------
 
+  /** Mọi lời dẫn đi qua đây (docs/FIX-ENCOUNTER.md, bảng "Từng bước hiện gì"). */
+  private setMessage({ title, text, actions, wide }: Message) {
+    this.msgSerial++;
+    this.ui.hint.replaceChildren(...(title ? [h('b', {}, title)] : []), ...(text ? [text] : []));
+    if (actions) this.ui.actions.replaceChildren(...actions);
+    if (wide !== undefined) this.ui.bottom.classList.toggle('wide', wide);
+  }
+
+  /** Nút "Rời đi": dùng được khi vuốt ve và nhắm, khóa khi bóng bay hoặc lắc, ẩn khi có kết quả. */
+  private setLeave(mode: 'on' | 'off' | 'hidden') {
+    const b = this.ui.leave;
+    b.disabled = mode !== 'on';
+    b.style.display = mode === 'hidden' ? 'none' : '';
+  }
+
   private setState(s: State) {
     this.state = s;
     const name = this.actor.def.name;
-    const a = this.ui.actions;
-    const hint = this.ui.hint;
+    let msg: Message = {};
 
     if (s === 'petting') {
       this.hideHandBall();
       const ready = canTakeBall(this.trust);
-      hint.textContent = ready
-        ? `${name} có vẻ tin bạn rồi! Lấy bóng để thu phục, hoặc vuốt ve thêm cho chắc.`
-        : `Thử các động tác (giữ phím 1–5) và xem biểu cảm của ${name}. Lấy bóng được khi tin tưởng từ ${BALANCE.ballThreshold}.`;
-      const ballBtn = h('button', { class: `btn good ${ready ? 'glow' : ''}`, onclick: () => this.takeBall(), title: 'Phím B' }, 'Lấy bóng (B)');
+      const ballBtn = h('button', { class: `btn good${ready ? ' glow' : ''}`, onclick: () => this.takeBall(), title: 'Phím B' }, 'Lấy bóng (B)');
       ballBtn.disabled = !ready;
-      a.replaceChildren(ballBtn);
+      msg = ready
+        ? { title: `${name} tin bạn rồi!`, text: 'Lấy bóng ngay, hoặc vuốt ve thêm để dễ bắt hơn.', actions: [ballBtn] }
+        : { text: `Thử các động tác và xem biểu cảm của ${name} để đoán bạn ấy thích gì.`, actions: [ballBtn] };
+      this.setLeave('on');
     } else if (s === 'aiming') {
       this.showHandBall();
-      hint.replaceChildren(
-        h('div', { style: { color: 'var(--p-ui-border)', fontSize: '26px', marginBottom: '4px' } }, 'Nắm tay rồi xòe tay để ném'),
-        h('div', { class: 'muted' }, 'Bàn phím: giữ 5 (nắm) rồi nhanh chóng giữ 6 (xòe).'),
-      );
-      a.replaceChildren(h('button', { class: 'btn ghost', onclick: () => this.backToPetting(), title: 'Phím Esc' }, 'Quay lại vuốt ve (Esc)'));
+      msg = {
+        title: 'Nắm tay rồi xòe tay',
+        text: 'Bàn phím: giữ 5, rồi nhanh tay giữ 6.',
+        actions: [h('button', { class: 'btn ghost', onclick: () => this.backToPetting(), title: 'Phím Esc' }, 'Quay lại (Esc)')],
+      };
+      this.setLeave('on');
     } else if (s === 'throwing' || s === 'shaking') {
-      hint.textContent = s === 'throwing' ? 'Ném!' : '...';
-      a.replaceChildren();
+      msg = { title: s === 'throwing' ? 'Ném!' : 'Hồi hộp quá...', actions: [] };
+      this.setLeave('off');
     }
+    this.stateMsg = msg;
+    this.setMessage({ ...msg, wide: false });
   }
 
   private onPet(label: GestureLabel) {
@@ -223,7 +256,8 @@ export class EncounterScene extends Phaser.Scene {
   }
 
   private leave() {
-    if (this.state !== 'petting') return;
+    if (this.state !== 'petting' && this.state !== 'aiming') return;
+    engine.setMode('pet');
     this.go('Meadow');
   }
 
@@ -370,19 +404,20 @@ export class EncounterScene extends Phaser.Scene {
     this.tweens.add({ targets: ball, scale: BALL_FAR + 1, duration: 120, yoyo: true });
     save.addCaught(this.id);
     this.ui.portrait.set(this.id, 'Happy');
-    this.ui.bottom.style.display = 'none';
 
     const count = save.caughtCount();
     const def = this.actor.def;
-    mountUI(
-      this,
-      h('div', { class: 'abs panel col', style: { left: '300px', top: '204px', width: '360px', alignItems: 'center', gap: '12px' } },
-        h('div', { style: { fontSize: '36px', color: 'var(--p-ui-border)' } }, `Đã thu phục ${def.name}!`),
-        h('div', { class: 'muted' }, `${def.name} đã về nhà bạn. (${count}/${POKEMON.length})`),
-        h('div', { class: 'row' },
-          h('button', { class: 'btn good big', onclick: () => this.go('Home') }, 'Về nhà'),
-          h('button', { class: 'btn ghost big', onclick: () => this.go('Meadow') }, 'Ra đồng cỏ'))),
-    );
+    this.setLeave('hidden');
+    setGesturePanelCovered(true);
+    this.setMessage({
+      title: `Đã thu phục ${def.name}!`,
+      text: `Bạn ấy đã về nhà bạn (${count}/${POKEMON.length}).`,
+      actions: [
+        h('button', { class: 'btn good', onclick: () => this.go('Home') }, 'Về nhà'),
+        h('button', { class: 'btn ghost', onclick: () => this.go('Meadow') }, 'Ra đồng cỏ'),
+      ],
+      wide: true,
+    });
 
     if (count >= POKEMON.length && !save.congratsShown) {
       save.markCongratsShown();
@@ -416,16 +451,22 @@ export class EncounterScene extends Phaser.Scene {
     const res = afterMiss(this.trust, this.balls);
     this.trust = res.trust;
     this.renderTrust();
+    const missNote: Message = { title: 'Trượt rồi!', text: `${a.def.name} thoát ra khỏi bóng.` };
     if (res.next === 'escaped') {
       this.state = 'escaped';
-      this.ui.hint.textContent = this.balls <= 0 ? 'Hết bóng rồi...' : '';
+      this.setMessage(missNote);
       this.time.delayedCall(800, () => this.escape());
       return;
     }
     this.time.delayedCall(450, () => {
       engine.setMode(res.next === 'aiming' ? 'throw' : 'pet');
+      // Nút theo trạng thái tiếp theo; lời "Trượt rồi!" giữ 1,5 giây rồi về lời của trạng thái đó
       this.setState(res.next);
-      this.ui.hint.prepend(h('div', { style: { color: 'var(--p-ui-text)', marginBottom: '4px' } }, `Trượt rồi! ${this.actor.def.name} thoát ra khỏi bóng.`));
+      this.setMessage(missNote);
+      const serial = this.msgSerial;
+      this.time.delayedCall(MISS_NOTE_MS, () => {
+        if (this.msgSerial === serial) this.setMessage({ title: this.stateMsg.title, text: this.stateMsg.text });
+      });
     });
   }
 
@@ -448,8 +489,14 @@ export class EncounterScene extends Phaser.Scene {
       ease: 'Sine.easeIn',
       onUpdate: (t) => a.setPos(t.getValue() ?? a.x, a.y),
     });
-    this.ui.hint.textContent = `${def.name} đã bỏ chạy! Nó sẽ quay lại đồng cỏ sau ${BALANCE.fleeReturnMs / 1000} giây.`;
-    this.ui.actions.replaceChildren(h('button', { class: 'btn good', onclick: () => this.go('Meadow') }, 'Ra đồng cỏ'));
+    this.setLeave('hidden');
+    setGesturePanelCovered(true);
+    this.setMessage({
+      title: `${def.name} bỏ chạy rồi!`,
+      text: `Bạn ấy sẽ quay lại đồng cỏ sau ${BALANCE.fleeReturnMs / 1000} giây.`,
+      actions: [h('button', { class: 'btn good', onclick: () => this.go('Meadow') }, 'Ra đồng cỏ')],
+      wide: true,
+    });
     this.time.delayedCall(3500, () => this.go('Meadow'));
   }
 
