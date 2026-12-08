@@ -255,6 +255,8 @@ export class HomeScene extends Phaser.Scene {
   private openAlbum() {
     if (this.albumEl) return;
     sfx.click();
+    // Khung Động tác nằm ngoài lớp #ui và vẽ đè lên trên, nên ẩn đi khi mở Album
+    setGesturePanelVisible(false);
     this.albumEl = mountUI(this, h('div', { class: 'modal-backdrop' }));
     this.albumEl.addEventListener('pointerdown', (e) => {
       if (e.target === this.albumEl) this.closeAlbum();
@@ -263,8 +265,10 @@ export class HomeScene extends Phaser.Scene {
   }
 
   private closeAlbum() {
-    this.albumEl?.remove();
+    if (!this.albumEl) return;
+    this.albumEl.remove();
     this.albumEl = null;
+    setGesturePanelVisible(true);
   }
 
   private renderAlbum(swapFor?: PokemonId) {
