@@ -9,6 +9,7 @@
 6. Đường dẫn tới file trong `public/` phải đi qua `import.meta.env.BASE_URL` (hàm `assetUrl` trong `src/ui/dom.ts`), không bắt đầu bằng `/`.
 7. Đổi bảng biểu cảm thì sửa cả `src/config/pokemon.ts` lẫn bảng trong `docs/SPEC.md`, rồi chạy lại `npm run assets`.
 8. Chỉ sửa đúng file được yêu cầu. Giải thích nguyên nhân trước khi sửa lỗi.
+9. Giao diện màn Làm quen theo docs/FIX-ENCOUNTER.md. Vị trí các khối chỉ sửa trong src/config/encounterLayout.ts. Không viết tọa độ trực tiếp trong Encounter.ts.
 
 ## Lệnh
 
