@@ -21,14 +21,14 @@ export class BootScene extends Phaser.Scene {
 
   create() {
     const fill = h('div', { class: 'fill', style: { width: '0%' } });
-    const status = h('p', { class: 'muted', style: { fontSize: '11px', margin: 0 } }, 'Đang nạp sprite...');
+    const status = h('p', { class: 'muted', style: { fontSize: '22px', margin: 0 } }, 'Đang nạp sprite...');
     mountUI(
       this,
       h(
         'div',
-        { class: 'layer col', style: { alignItems: 'center', justifyContent: 'center', gap: '8px' } },
-        h('h1', { style: { fontSize: '26px', color: 'var(--c-yellow)' } }, 'Pokémon: Làm Quen & Vuốt Ve'),
-        h('div', { class: 'bar', style: { width: '160px' } }, fill),
+        { class: 'layer col', style: { alignItems: 'center', justifyContent: 'center', gap: '16px' } },
+        h('h1', { style: { fontSize: '52px', color: 'var(--c-yellow)' } }, 'Pokémon: Làm Quen & Vuốt Ve'),
+        h('div', { class: 'bar', style: { width: '320px' } }, fill),
         status,
       ),
     );

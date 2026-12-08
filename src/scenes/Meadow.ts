@@ -1,8 +1,9 @@
 import Phaser from 'phaser';
 import { BALANCE } from '../config/balance';
 import { DIFFICULTY_NAMES, POKEMON, getPokemon, type PokemonId } from '../config/pokemon';
-import { Actor } from '../sprites/actor';
-import { MEADOW, meadowObstacles, type Obstacle } from '../sprites/backdrops';
+import { Actor, pickNearest } from '../sprites/actor';
+import { ART_SCALE, MEADOW, meadowObstacles, type Obstacle } from '../sprites/backdrops';
+import { VIEW, depthScale } from '../config/view';
 import { DIR, dirFromVector } from '../sprites/pmd';
 import { isAway, secondsUntilBack } from '../state/runtime';
 import { save } from '../state/save';
@@ -44,9 +45,9 @@ export class MeadowScene extends Phaser.Scene {
     this.locked = false;
     this.input.enabled = true;
 
-    this.add.image(0, 0, 'bg:meadow').setOrigin(0).setDepth(-100);
-    for (const t of MEADOW.trees) this.add.image(t.x, t.y, `obj:tree${t.v}`).setOrigin(0.5, 47 / 50).setDepth(t.y);
-    for (const b of MEADOW.bushes) this.add.image(b.x, b.y, 'obj:bush').setOrigin(0.5, 17 / 20).setDepth(b.y);
+    this.add.image(0, 0, 'bg:meadow').setOrigin(0).setScale(ART_SCALE).setDepth(-100);
+    for (const t of MEADOW.trees) this.add.image(t.x, t.y, `obj:tree${t.v}`).setOrigin(0.5, 47 / 50).setScale(ART_SCALE).setDepth(t.y);
+    for (const b of MEADOW.bushes) this.add.image(b.x, b.y, 'obj:bush').setOrigin(0.5, 17 / 20).setScale(ART_SCALE).setDepth(b.y);
     const obs = meadowObstacles();
     this.trees = obs.slice(0, MEADOW.trees.length);
     this.bushes = obs.slice(MEADOW.trees.length);
@@ -75,32 +76,32 @@ export class MeadowScene extends Phaser.Scene {
 
   private spawn(id: PokemonId, fadeIn: boolean) {
     const def = getPokemon(id);
-    let pos = { x: 240, y: 200 };
+    let pos = { x: VIEW.width / 2, y: 400 };
     const w: Partial<Wild> = { state: 'idle', next: this.time.now + rand(300, 1500) };
     switch (def.meadow) {
       case 'hide': {
         w.bush = 0;
         const b = MEADOW.bushes[0];
-        pos = { x: b.x, y: b.y - 5 };
+        pos = { x: b.x, y: b.y - 10 };
         w.state = 'hidden';
         break;
       }
       case 'slow':
-        pos = { x: 404, y: 178 };
+        pos = { x: 808, y: 356 };
         break;
       case 'bounce':
-        pos = { x: 186, y: 214 };
+        pos = { x: 372, y: 428 };
         w.home = pos;
         break;
       case 'dash':
-        pos = { x: 300, y: 196 };
+        pos = { x: 600, y: 392 };
         break;
       case 'patrol':
-        pos = { x: 160, y: 118 };
-        w.patrol = { a: { x: 160, y: 118 }, b: { x: 292, y: 118 }, toB: true };
+        pos = { x: 320, y: 236 };
+        w.patrol = { a: { x: 320, y: 236 }, b: { x: 584, y: 236 }, toB: true };
         break;
       case 'sleep':
-        pos = { x: 240, y: Math.round(MEADOW.pathY(240)) + 2 };
+        pos = { x: VIEW.width / 2, y: Math.round(MEADOW.pathY(VIEW.width / 2)) + 4 };
         break;
       case 'phase':
         pos = this.randomFreeSpot(id);
@@ -108,7 +109,7 @@ export class MeadowScene extends Phaser.Scene {
         w.next = this.time.now + BALANCE.meadow.gengarVisibleMs;
         break;
     }
-    const actor = new Actor(this, id, pos.x, pos.y);
+    const actor = new Actor(this, id, pos.x, pos.y, depthScale(pos.y));
     actor.blocked = (x, y, fx, fy) => this.blocked(x, y, id, fx, fy);
     if (def.meadow === 'dash') actor.sprite.anims.timeScale = 1.8;
     if (def.meadow === 'bounce') actor.play('Hop', DIR.down);
@@ -143,18 +144,18 @@ export class MeadowScene extends Phaser.Scene {
     for (const o of this.trees) if (hits(o.x, o.y, o.r)) return true;
     if (who !== 'eevee') for (const o of this.bushes) if (hits(o.x, o.y, o.r)) return true;
     const s = this.snorlax();
-    if (s && who !== 'snorlax' && hits(s.x, s.y, 24, 1.4)) return true;
+    if (s && who !== 'snorlax' && hits(s.x, s.y, 48, 1.4)) return true;
     return false;
   }
 
   private randomFreeSpot(who: PokemonId) {
     const b = MEADOW.bounds;
     for (let i = 0; i < 60; i++) {
-      const x = rand(b.left + 16, b.right - 16);
-      const y = rand(b.top + 16, b.bottom - 10);
-      if (!this.blocked(x, y, who) && !this.blocked(x, y - 10, who)) return { x, y };
+      const x = rand(b.left + 32, b.right - 32);
+      const y = rand(b.top + 32, b.bottom - 20);
+      if (!this.blocked(x, y, who) && !this.blocked(x, y - 20, who)) return { x, y };
     }
-    return { x: 240, y: 220 };
+    return { x: VIEW.width / 2, y: 440 };
   }
 
   private randomNear(a: Actor, minR: number, maxR: number) {
@@ -180,6 +181,7 @@ export class MeadowScene extends Phaser.Scene {
 
     for (const w of this.wilds) {
       w.actor.update(delta);
+      w.actor.setScale(depthScale(w.actor.y, w.actor.scale));
       this.think(w, time);
     }
 
@@ -207,7 +209,7 @@ export class MeadowScene extends Phaser.Scene {
           w.next = time + rand(400, 900);
           return;
         }
-        const t = this.randomNear(a, 30, 80);
+        const t = this.randomNear(a, 60, 160);
         w.state = 'run';
         w.next = time + rand(350, 900);
         if (t) a.walkTo(t.x, t.y, { speed: BALANCE.meadow.dashSpeed, onBlocked: () => (w.next = 0) });
@@ -240,7 +242,7 @@ export class MeadowScene extends Phaser.Scene {
           return;
         }
         const home = w.home ?? { x: a.x, y: a.y };
-        const t = { x: home.x + rand(-22, 22), y: home.y + rand(-12, 12) };
+        const t = { x: home.x + rand(-44, 44), y: home.y + rand(-24, 24) };
         w.state = 'idle';
         if (this.blocked(t.x, t.y, a.id)) {
           w.next = time + 500;
@@ -278,18 +280,18 @@ export class MeadowScene extends Phaser.Scene {
     const a = w.actor;
     if (a.moving || time < w.next) return;
     const bush = MEADOW.bushes[w.bush ?? 0];
-    const hidePos = { x: bush.x, y: bush.y - 5 };
+    const hidePos = { x: bush.x, y: bush.y - 10 };
     switch (w.state) {
       case 'hidden': {
         const side = Math.random() < 0.5 ? -1 : 1;
-        const peek = { x: bush.x + side * 17, y: bush.y + 3 };
+        const peek = { x: bush.x + side * 34, y: bush.y + 6 };
         w.state = 'peeking';
         w.next = Infinity;
         const look = () => {
           a.play('LookUp', DIR.down);
           w.next = this.time.now + rand(1800, 3000);
         };
-        a.walkTo(peek.x, peek.y, { speed: 26, onArrive: look, onBlocked: look });
+        a.walkTo(peek.x, peek.y, { speed: 52, onArrive: look, onBlocked: look });
         return;
       }
       case 'peeking': {
@@ -303,16 +305,16 @@ export class MeadowScene extends Phaser.Scene {
           const others = MEADOW.bushes.map((_, i) => i).filter((i) => i !== w.bush);
           const target = pickOne(others);
           const nb = MEADOW.bushes[target];
-          a.walkTo(nb.x, nb.y - 5, {
-            speed: 34,
+          a.walkTo(nb.x, nb.y - 10, {
+            speed: 68,
             onArrive: () => {
               w.bush = target;
               settle();
             },
-            onBlocked: () => a.walkTo(hidePos.x, hidePos.y, { speed: 34, onArrive: settle, onBlocked: settle }),
+            onBlocked: () => a.walkTo(hidePos.x, hidePos.y, { speed: 68, onArrive: settle, onBlocked: settle }),
           });
         } else {
-          a.walkTo(hidePos.x, hidePos.y, { speed: 26, onArrive: settle, onBlocked: settle });
+          a.walkTo(hidePos.x, hidePos.y, { speed: 52, onArrive: settle, onBlocked: settle });
         }
         return;
       }
@@ -343,8 +345,8 @@ export class MeadowScene extends Phaser.Scene {
         return;
       }
       if (!a.moving && Math.random() < 0.02) {
-        const t = this.randomNear(a, 10, 30);
-        if (t) a.walkTo(t.x, t.y, { speed: 14 });
+        const t = this.randomNear(a, 20, 60);
+        if (t) a.walkTo(t.x, t.y, { speed: 28 });
       }
     } else if (w.state === 'hidden' && time >= w.next) {
       const spot = this.randomFreeSpot(a.id);
@@ -368,12 +370,8 @@ export class MeadowScene extends Phaser.Scene {
   // ---------------------------------------------------------------------------
 
   private pick(x: number, y: number): Wild | null {
-    const hits = this.wilds.filter((w) => {
-      if (w.actor.def.meadow === 'phase' && w.state !== 'visible' && w.state !== 'appearing') return false;
-      return w.actor.hitTest(x, y);
-    });
-    hits.sort((p, q) => q.actor.y - p.actor.y);
-    return hits[0] ?? null;
+    const pickable = this.wilds.filter((w) => w.actor.def.meadow !== 'phase' || w.state === 'visible' || w.state === 'appearing');
+    return pickNearest(pickable, (w) => w.actor, x, y);
   }
 
   private onHover(x: number, y: number) {
@@ -395,7 +393,7 @@ export class MeadowScene extends Phaser.Scene {
     const d = w.actor.def;
     this.nameTag.style.display = 'block';
     this.nameTag.style.left = `${Math.round(w.actor.x)}px`;
-    this.nameTag.style.top = `${Math.round(w.actor.headY() - 3)}px`;
+    this.nameTag.style.top = `${Math.round(w.actor.headY() - 6)}px`;
     this.nameTag.textContent = `${d.name} · ${DIFFICULTY_NAMES[d.difficulty]}`;
   }
 
@@ -429,7 +427,7 @@ export class MeadowScene extends Phaser.Scene {
   }
 
   private bubble(a: Actor, text: string) {
-    const el = mountUI(this, h('div', { class: 'name-tag', style: { left: `${Math.round(a.x)}px`, top: `${Math.round(a.headY() - (this.nameTag.style.display === 'block' ? 17 : 3))}px`, fontSize: '13px', color: 'var(--c-yellow)' } }, text));
+    const el = mountUI(this, h('div', { class: 'name-tag', style: { left: `${Math.round(a.x)}px`, top: `${Math.round(a.headY() - (this.nameTag.style.display === 'block' ? 34 : 6))}px`, fontSize: '26px', color: 'var(--c-yellow)' } }, text));
     this.time.delayedCall(900, () => el.remove());
   }
 
@@ -441,29 +439,29 @@ export class MeadowScene extends Phaser.Scene {
     const count = save.caughtCount();
     mountUI(
       this,
-      h('div', { class: 'abs row', style: { left: '6px', top: '5px' } },
-        h('div', { class: 'panel', style: { padding: '2px 6px 1px', fontSize: '13px' } },
+      h('div', { class: 'abs row', style: { left: '12px', top: '10px' } },
+        h('div', { class: 'panel', style: { padding: '4px 12px 2px', fontSize: '26px' } },
           `Đã thu phục ${count}/${POKEMON.length}`)),
     );
     mountUI(
       this,
-      h('div', { class: 'abs row', style: { right: '6px', top: '5px' } },
+      h('div', { class: 'abs row', style: { right: '12px', top: '10px' } },
         h('button', { class: 'btn good', onclick: () => this.go('Home') }, 'Về nhà'),
         h('button', { class: 'btn ghost', onclick: () => this.go('Title') }, 'Menu'),
         muteButton()),
     );
-    this.awayInfo = mountUI(this, h('div', { class: 'abs panel muted', style: { left: '6px', top: '24px', padding: '2px 5px 1px', fontSize: '10px', display: 'none' } }));
+    this.awayInfo = mountUI(this, h('div', { class: 'abs panel muted', style: { left: '12px', top: '48px', padding: '4px 10px 2px', fontSize: '20px', display: 'none' } }));
     if (count >= POKEMON.length) {
       mountUI(
         this,
-        h('div', { class: 'abs panel col', style: { left: '130px', top: '104px', width: '220px', alignItems: 'center', fontSize: '12px' } },
+        h('div', { class: 'abs panel col', style: { left: '260px', top: '208px', width: '440px', alignItems: 'center', fontSize: '24px' } },
           h('div', { class: 'center-text' }, 'Đồng cỏ vắng tanh: bạn đã thu phục cả 7 Pokémon!'),
           h('button', { class: 'btn good big', onclick: () => this.go('Home') }, 'Về nhà')),
       );
     } else {
       mountUI(
         this,
-        h('div', { class: 'abs panel muted', style: { left: '6px', bottom: '6px', padding: '2px 5px 1px', fontSize: '10px' } },
+        h('div', { class: 'abs panel muted', style: { left: '12px', bottom: '12px', padding: '4px 10px 2px', fontSize: '20px' } },
           'Rê chuột để xem tên, bấm vào một Pokémon để làm quen'),
       );
     }

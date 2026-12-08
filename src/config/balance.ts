@@ -44,8 +44,8 @@ export const BALANCE = {
     psyduckDelayMs: 1000,
     gengarVisibleMs: 4000,
     gengarHiddenMs: 2000,
-    walkSpeed: 22,      // px/giây
-    dashSpeed: 70,      // Pikachu
-    patrolSpeed: 28,    // Charmander
+    walkSpeed: 44,      // px/giây (canvas 960×540)
+    dashSpeed: 140,     // Pikachu
+    patrolSpeed: 56,    // Charmander
   },
 };

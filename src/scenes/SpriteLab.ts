@@ -5,7 +5,7 @@ import { h, mountUI } from '../ui/dom';
 import { engine, ensureGestureInput, setGesturePanelVisible } from '../gesture';
 import type { GestureLabel } from '../gesture/types';
 
-const CENTER = { x: 125, y: 150 };
+const CENTER = { x: 250, y: 300 };
 
 /** Phòng thử sprite: mở bằng ?lab=1. */
 export class SpriteLabScene extends Phaser.Scene {
@@ -13,7 +13,7 @@ export class SpriteLabScene extends Phaser.Scene {
   private anim = 'Walk';
   private dir = 2;
   private emotion = 'Normal';
-  private zoom = 2;
+  private zoom = 4;
   private gesture: GestureLabel | null = null;
   private sprite!: Phaser.GameObjects.Sprite;
   private frameBox!: Phaser.GameObjects.Graphics;
@@ -28,31 +28,31 @@ export class SpriteLabScene extends Phaser.Scene {
   create() {
     // Nền ô vuông và dấu tâm khung để kiểm tra canh giữa
     const g = this.add.graphics();
-    for (let y = 0; y < 270; y += 10) {
-      for (let x = 0; x < 250; x += 10) {
-        g.fillStyle(((x + y) / 10) % 2 ? 0x2a2f45 : 0x333a55);
-        g.fillRect(x, y, 10, 10);
+    for (let y = 0; y < 540; y += 20) {
+      for (let x = 0; x < 500; x += 20) {
+        g.fillStyle(((x + y) / 20) % 2 ? 0x2a2f45 : 0x333a55);
+        g.fillRect(x, y, 20, 20);
       }
     }
     g.fillStyle(0xef7d57, 0.9);
-    g.fillRect(CENTER.x - 12, CENTER.y, 25, 1);
-    g.fillRect(CENTER.x, CENTER.y - 12, 1, 25);
+    g.fillRect(CENTER.x - 24, CENTER.y, 49, 2);
+    g.fillRect(CENTER.x, CENTER.y - 24, 2, 49);
 
     this.sprite = this.add.sprite(CENTER.x, CENTER.y, '__DEFAULT');
     this.frameBox = this.add.graphics();
 
-    this.portrait = h('img', { class: 'portrait', width: 80, height: 80, alt: '' });
-    this.info = h('div', { class: 'muted', style: { fontSize: '10px', lineHeight: '1.15' } });
+    this.portrait = h('img', { class: 'portrait', width: 160, height: 160, alt: '' });
+    this.info = h('div', { class: 'muted', style: { fontSize: '20px', lineHeight: '1.15' } });
     mountUI(
       this,
       h(
         'div',
-        { class: 'abs col', style: { left: '6px', top: '6px', width: '110px' } },
+        { class: 'abs col', style: { left: '12px', top: '12px', width: '220px' } },
         this.portrait,
         this.info,
       ),
     );
-    this.panel = mountUI(this, h('div', { class: 'abs panel scroll', style: { left: '252px', top: '4px', width: '224px', height: '262px' } }));
+    this.panel = mountUI(this, h('div', { class: 'abs panel scroll', style: { left: '504px', top: '8px', width: '448px', height: '524px' } }));
 
     ensureGestureInput();
     setGesturePanelVisible(true);
@@ -85,7 +85,7 @@ export class SpriteLabScene extends Phaser.Scene {
     playAnim(this.sprite, this.id, this.anim, this.dir);
     this.sprite.setScale(this.zoom);
     this.frameBox.clear();
-    this.frameBox.lineStyle(1, 0x73eff7, 0.6);
+    this.frameBox.lineStyle(2, 0x73eff7, 0.6);
     this.frameBox.strokeRect(
       CENTER.x - (a.frameWidth * this.zoom) / 2,
       CENTER.y - (a.frameHeight * this.zoom) / 2,
@@ -95,7 +95,7 @@ export class SpriteLabScene extends Phaser.Scene {
 
     this.portrait.src = portraitUrl(this.id, this.emotion);
     this.info.replaceChildren(
-      h('div', { style: { color: 'var(--c-yellow)', fontSize: '12px' } }, `${s.name} #${s.dex}`),
+      h('div', { style: { color: 'var(--c-yellow)', fontSize: '24px' } }, `${s.name} #${s.dex}`),
       h('div', {}, `${this.anim}${a.copyOf ? ` (= ${a.copyOf})` : ''}`),
       h('div', {}, `Khung ${a.frameWidth}×${a.frameHeight}`),
       h('div', {}, `${a.cols} cột × ${a.rows} hàng`),
@@ -107,13 +107,13 @@ export class SpriteLabScene extends Phaser.Scene {
     const btn = (label: string, active: boolean, onclick: () => void, title?: string) =>
       h('button', { class: `btn ${active ? 'on' : 'ghost'}`, onclick, title }, label);
     const section = (title: string, ...items: HTMLElement[]) =>
-      h('div', { style: { marginBottom: '6px' } },
-        h('div', { class: 'muted', style: { marginBottom: '2px' } }, title),
-        h('div', { class: 'row', style: { flexWrap: 'wrap', gap: '2px' } }, ...items));
+      h('div', { style: { marginBottom: '12px' } },
+        h('div', { class: 'muted', style: { marginBottom: '4px' } }, title),
+        h('div', { class: 'row', style: { flexWrap: 'wrap', gap: '4px' } }, ...items));
 
     const p = getPokemon(this.id);
     this.panel.replaceChildren(
-      h('div', { style: { color: 'var(--c-yellow)', fontSize: '13px', marginBottom: '4px' } }, 'Phòng thử sprite'),
+      h('div', { style: { color: 'var(--c-yellow)', fontSize: '26px', marginBottom: '8px' } }, 'Phòng thử sprite'),
       section('Pokémon', ...POKEMON.map((q) => btn(q.name, q.id === this.id, () => {
         this.id = q.id;
         this.emotion = 'Normal';
@@ -145,11 +145,11 @@ export class SpriteLabScene extends Phaser.Scene {
         this.emotion = e;
         this.refresh();
       }))),
-      section('Phóng to', ...[1, 2, 3].map((z) => btn(`${z}x`, z === this.zoom, () => {
+      section('Phóng to', ...[2, 3, 4, 6].map((z) => btn(`${z}x`, z === this.zoom, () => {
         this.zoom = z;
         this.refresh();
       }))),
-      h('p', { class: 'muted', style: { margin: '4px 0 0', lineHeight: '1.15' } },
+      h('p', { class: 'muted', style: { margin: '8px 0 0', lineHeight: '1.15' } },
         'Giữ phím 1–5 để thử nguồn động tác. Mở trang không có ?lab=1 để vào game.'),
     );
   }

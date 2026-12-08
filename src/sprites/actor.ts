@@ -1,6 +1,8 @@
 // Một Pokémon trên màn: sprite + bóng đổ, đi tới điểm đích, đổi biểu cảm có hẹn giờ.
+// Vị trí (x, y) là điểm chân chạm đất: y chính là groundY trong UPGRADE.
 import Phaser from 'phaser';
 import { getPokemon, type PokemonDef, type PokemonId } from '../config/pokemon';
+import { MIN_HIT_SIZE, shadowFor, spriteY } from '../config/view';
 import { DIR, bodySize, dirFromVector, playAnim } from './pmd';
 
 export interface MoveOpts {
@@ -15,9 +17,13 @@ export class Actor {
   readonly def: PokemonDef;
   readonly sprite: Phaser.GameObjects.Sprite;
   readonly shadow: Phaser.GameObjects.Image;
-  readonly scale: number;
+  /** Cỡ phóng, luôn là số nguyên. */
+  scale: number;
   x: number;
+  /** groundY: chỗ chân chạm đất. Thứ tự vẽ, bóng và xa gần đều tính từ số này. */
   y: number;
+  /** Độ cao so với mặt đất (con bay). */
+  lift = 0;
   dir: number = DIR.down;
   anim = '';
   /**
@@ -30,28 +36,52 @@ export class Actor {
   private move: (MoveOpts & { tx: number; ty: number }) | null = null;
   private exprTimer: Phaser.Time.TimerEvent | null = null;
   private body: { w: number; h: number };
+  private shadowAlpha = 1;
 
-  constructor(scene: Phaser.Scene, id: PokemonId, x: number, y: number, scale = 1) {
+  constructor(scene: Phaser.Scene, id: PokemonId, x: number, groundY: number, scale = 1) {
     this.scene = scene;
     this.id = id;
     this.def = getPokemon(id);
-    this.scale = scale;
+    this.scale = Math.max(1, Math.round(scale));
     this.x = x;
-    this.y = y;
+    this.y = groundY;
     this.body = bodySize(id);
-    this.shadow = scene.add.image(x, y, 'obj:shadow').setAlpha(0.25).setScale(scale * Math.max(0.8, this.body.w / 40));
-    this.sprite = scene.add.sprite(x, y, '__DEFAULT').setScale(scale);
-    this.setPos(x, y);
+    this.shadow = scene.add.image(x, groundY, 'obj:shadow');
+    this.sprite = scene.add.sprite(x, groundY, '__DEFAULT');
+    this.setScale(this.scale);
     this.idle();
   }
 
-  setPos(x: number, y: number) {
+  get groundY(): number {
+    return this.y;
+  }
+
+  /** Đổi cỡ phóng (làm tròn thành số nguyên). */
+  setScale(scale: number) {
+    this.scale = Math.max(1, Math.round(scale));
+    this.sprite.setScale(this.scale);
+    this.place();
+  }
+
+  setPos(x: number, groundY: number) {
     this.x = x;
-    this.y = y;
-    this.sprite.setPosition(Math.round(x), Math.round(y));
-    this.shadow.setPosition(Math.round(x), Math.round(y) + this.scale);
-    this.sprite.setDepth(y);
-    this.shadow.setDepth(y - 0.5);
+    this.y = groundY;
+    this.place();
+  }
+
+  setLift(lift: number) {
+    this.lift = lift;
+    this.place();
+  }
+
+  /** Đặt sprite bằng spriteY(), bóng tại groundY, thứ tự vẽ theo groundY. */
+  private place() {
+    const s = shadowFor(this.scale, this.lift);
+    this.sprite.setPosition(Math.round(this.x), spriteY(this.y, this.scale, this.lift));
+    this.shadow.setPosition(Math.round(this.x), Math.round(this.y)).setDisplaySize(s.width, s.height);
+    this.shadow.setAlpha(s.alpha * this.shadowAlpha);
+    this.sprite.setDepth(this.y);
+    this.shadow.setDepth(this.y - 0.5);
   }
 
   play(anim: string, dir = this.dir, loop = true) {
@@ -136,17 +166,28 @@ export class Actor {
     return this.exprTimer !== null;
   }
 
-  /** Điểm trên đầu (để đặt hiệu ứng, nhãn tên). */
-  headY(): number {
-    return this.y - Math.min(this.body.h * 0.5, 34) * this.scale;
+  /** Tâm khung sprite trên màn hình. */
+  centerY(): number {
+    return spriteY(this.y, this.scale, this.lift);
   }
 
-  /** Điểm chuột có trúng thân hình không (thân nằm phía trên điểm chân). */
+  /** Điểm trên đầu (để đặt hiệu ứng, nhãn tên). */
+  headY(): number {
+    return this.centerY() - Math.min(this.body.h * 0.4, 26) * this.scale;
+  }
+
+  /** Vùng bấm: tối thiểu MIN_HIT_SIZE, tâm cao hơn tâm khung 8 * scale px, đặt theo thân. */
+  hitBox(): { x: number; y: number; w: number; h: number } {
+    const w = Math.max(MIN_HIT_SIZE, this.body.w * 0.6 * this.scale);
+    const h = Math.max(MIN_HIT_SIZE, this.body.h * 0.6 * this.scale);
+    return { x: this.x, y: this.centerY() - 8 * this.scale, w, h };
+  }
+
+  /** Điểm chuột (tọa độ thế giới) có trúng thân hình không. */
   hitTest(px: number, py: number): boolean {
     if (!this.sprite.visible || this.sprite.alpha < 0.3) return false;
-    const halfW = Math.max(10, Math.min(this.body.w * 0.32, 22)) * this.scale;
-    const top = this.headY() - 2 * this.scale;
-    return Math.abs(px - this.x) <= halfW && py >= top && py <= this.y + 4 * this.scale;
+    const b = this.hitBox();
+    return Math.abs(px - b.x) <= b.w / 2 && Math.abs(py - b.y) <= b.h / 2;
   }
 
   setVisible(v: boolean) {
@@ -156,7 +197,8 @@ export class Actor {
 
   setAlpha(a: number) {
     this.sprite.setAlpha(a);
-    this.shadow.setAlpha(0.25 * a);
+    this.shadowAlpha = a;
+    this.place();
   }
 
   destroy() {
@@ -164,4 +206,15 @@ export class Actor {
     this.sprite.destroy();
     this.shadow.destroy();
   }
+}
+
+/** Trong các con trúng chuột, chọn con gần người chơi hơn (groundY lớn hơn). */
+export function pickNearest<T>(items: readonly T[], actorOf: (t: T) => Actor, x: number, y: number): T | null {
+  let best: T | null = null;
+  for (const it of items) {
+    const a = actorOf(it);
+    if (!a.hitTest(x, y)) continue;
+    if (!best || a.y > actorOf(best).y) best = it;
+  }
+  return best;
 }

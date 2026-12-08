@@ -1,7 +1,10 @@
 // Nền và đồ vật vẽ bằng code (canvas 2D): đồng cỏ, cây, bụi, phòng, nền làm quen.
 // Dùng seed cố định để bản đồ không đổi mỗi lần tải.
 import type Phaser from 'phaser';
-import { GAME_W as W, GAME_H as H } from '../ui/stage';
+/** Nền vẽ ở cỡ 480×270 rồi phóng ART_SCALE lần khi hiện lên canvas 960×540. */
+export const ART_SCALE = 2;
+const W = 480;
+const H = 270;
 
 export function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
@@ -45,7 +48,7 @@ export interface Obstacle {
   r: number;
 }
 
-export const MEADOW = {
+const ART_MEADOW = {
   seed: 20261208,
   /** Đường mòn chạy ngang bản đồ. */
   pathY: (x: number) => 152 + 14 * Math.sin(x / 62 + 0.6),
@@ -65,10 +68,24 @@ export const MEADOW = {
   bounds: { left: 12, right: W - 12, top: 40, bottom: H - 8 },
 };
 
+const K = ART_SCALE;
+const pt = <T extends { x: number; y: number }>(p: T): T => ({ ...p, x: p.x * K, y: p.y * K });
+const box = (b: { left: number; right: number; top: number; bottom: number }) =>
+  ({ left: b.left * K, right: b.right * K, top: b.top * K, bottom: b.bottom * K });
+
+/** Bố cục đồng cỏ theo tọa độ canvas 960×540 (y là chỗ chân chạm đất). */
+export const MEADOW = {
+  pathY: (x: number) => ART_MEADOW.pathY(x / K) * K,
+  pathHalf: ART_MEADOW.pathHalf * K,
+  trees: ART_MEADOW.trees.map(pt),
+  bushes: ART_MEADOW.bushes.map(pt),
+  bounds: box(ART_MEADOW.bounds),
+};
+
 export function meadowObstacles(): Obstacle[] {
   return [
-    ...MEADOW.trees.map((t) => ({ x: t.x, y: t.y - 2, r: 9 })),
-    ...MEADOW.bushes.map((b) => ({ x: b.x, y: b.y - 4, r: 10 })),
+    ...MEADOW.trees.map((t) => ({ x: t.x, y: t.y - 2 * K, r: 9 * K })),
+    ...MEADOW.bushes.map((b) => ({ x: b.x, y: b.y - 4 * K, r: 10 * K })),
   ];
 }
 
@@ -99,16 +116,16 @@ function drawFlower(ctx: Ctx, x: number, y: number, petal: string) {
 
 function drawMeadow(): HTMLCanvasElement {
   const [c, ctx] = makeCanvas(W, H);
-  const rand = mulberry32(MEADOW.seed);
+  const rand = mulberry32(ART_MEADOW.seed);
   drawGrass(ctx, rand, W, H);
 
   // Đường mòn
   for (let x = 0; x < W; x++) {
-    const cy = MEADOW.pathY(x);
+    const cy = ART_MEADOW.pathY(x);
     const jitterTop = rand() < 0.25 ? 1 : 0;
     const jitterBot = rand() < 0.25 ? 1 : 0;
-    const top = Math.round(cy - MEADOW.pathHalf) + jitterTop;
-    const bot = Math.round(cy + MEADOW.pathHalf) - jitterBot;
+    const top = Math.round(cy - ART_MEADOW.pathHalf) + jitterTop;
+    const bot = Math.round(cy + ART_MEADOW.pathHalf) - jitterBot;
     rect(ctx, x, top, 1, bot - top, '#c9a46a');
     rect(ctx, x, top, 1, 1, '#a7814f');
     rect(ctx, x, bot - 1, 1, 1, '#a7814f');
@@ -116,7 +133,7 @@ function drawMeadow(): HTMLCanvasElement {
   }
   for (let i = 0; i < 40; i++) {
     const x = Math.floor(rand() * W);
-    const y = Math.round(MEADOW.pathY(x) + (rand() - 0.5) * MEADOW.pathHalf * 1.4);
+    const y = Math.round(ART_MEADOW.pathY(x) + (rand() - 0.5) * ART_MEADOW.pathHalf * 1.4);
     rect(ctx, x, y, 2, 1, '#e0c08a');
     rect(ctx, x, y + 1, 2, 1, '#94744a');
   }
@@ -130,7 +147,7 @@ function drawMeadow(): HTMLCanvasElement {
     for (let i = 0; i < 3 + Math.floor(rand() * 4); i++) {
       const x = Math.round(cx + (rand() - 0.5) * 22);
       const y = Math.round(cy + (rand() - 0.5) * 12);
-      if (Math.abs(y - MEADOW.pathY(x)) < MEADOW.pathHalf + 3) continue;
+      if (Math.abs(y - ART_MEADOW.pathY(x)) < ART_MEADOW.pathHalf + 3) continue;
       drawFlower(ctx, x, y, color);
     }
   }
@@ -180,7 +197,7 @@ function drawBush(): HTMLCanvasElement {
 // Phòng ở nhà
 // ---------------------------------------------------------------------------
 
-export const ROOM = {
+const ART_ROOM = {
   wallBottom: 66,
   rug: { x: 186, y: 136, w: 188, h: 84 },
   bed: { x: 388, y: 52, w: 80, h: 100 },
@@ -188,14 +205,25 @@ export const ROOM = {
   bounds: { left: 14, right: W - 14, top: 84, bottom: H - 8 },
 };
 
+const rectK = (r: { x: number; y: number; w: number; h: number }) => ({ x: r.x * K, y: r.y * K, w: r.w * K, h: r.h * K });
+
+/** Bố cục phòng theo tọa độ canvas 960×540. */
+export const ROOM = {
+  wallBottom: ART_ROOM.wallBottom * K,
+  rug: rectK(ART_ROOM.rug),
+  bed: rectK(ART_ROOM.bed),
+  plant: { x: ART_ROOM.plant.x * K, y: ART_ROOM.plant.y * K, r: ART_ROOM.plant.r * K },
+  bounds: box(ART_ROOM.bounds),
+};
+
 export function roomRugCenter() {
-  return { x: ROOM.rug.x + ROOM.rug.w / 2, y: ROOM.rug.y + ROOM.rug.h / 2 + 6 };
+  return { x: ROOM.rug.x + ROOM.rug.w / 2, y: ROOM.rug.y + ROOM.rug.h / 2 + 12 };
 }
 
 function drawRoom(): HTMLCanvasElement {
   const [c, ctx] = makeCanvas(W, H);
   const rand = mulberry32(42);
-  const wb = ROOM.wallBottom;
+  const wb = ART_ROOM.wallBottom;
 
   // Tường giấy dán sọc
   rect(ctx, 0, 0, W, wb, '#eadbbd');
@@ -251,7 +279,7 @@ function drawRoom(): HTMLCanvasElement {
   }
 
   // Thảm
-  const { x: rx, y: ry, w: rw, h: rh } = ROOM.rug;
+  const { x: rx, y: ry, w: rw, h: rh } = ART_ROOM.rug;
   ctx.globalAlpha = 0.18;
   rect(ctx, rx + 2, ry + 3, rw, rh, '#000');
   ctx.globalAlpha = 1;
@@ -274,7 +302,7 @@ function drawRoom(): HTMLCanvasElement {
   }
 
   // Giường
-  const b = ROOM.bed;
+  const b = ART_ROOM.bed;
   ctx.globalAlpha = 0.2;
   rect(ctx, b.x + 3, b.y + 6, b.w, b.h, '#000');
   ctx.globalAlpha = 1;
@@ -290,7 +318,7 @@ function drawRoom(): HTMLCanvasElement {
   rect(ctx, b.x + 4, b.y + b.h - 6, b.w - 8, 2, '#29366f');
 
   // Chậu cây
-  const p = ROOM.plant;
+  const p = ART_ROOM.plant;
   ellipse(ctx, p.x, p.y - 14, 12, 10, '#1d5a3c');
   ellipse(ctx, p.x - 4, p.y - 18, 7, 6, '#2f8a4c');
   ellipse(ctx, p.x + 5, p.y - 12, 6, 5, '#38b764');
