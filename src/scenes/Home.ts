@@ -254,7 +254,7 @@ export class HomeScene extends Phaser.Scene {
     this.card.replaceChildren(
       this.cardPortrait.el,
       h('div', { class: 'row', style: { justifyContent: 'space-between' } },
-        h('span', { style: { fontSize: '30px', color: 'var(--c-yellow)' } }, a.def.name),
+        h('span', { style: { fontSize: '30px', color: 'var(--p-ui-border)' } }, a.def.name),
         h('span', { class: 'muted' }, `#${a.def.dex}`)),
       this.cardHearts,
       this.cardScore,

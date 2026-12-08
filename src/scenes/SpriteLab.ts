@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { POKEMON, PET_LABELS, LABEL_NAMES, getPokemon, expressionFor, type PokemonId } from '../config/pokemon';
 import { DIR_ARROWS, animDurationMs, playAnim, portraitUrl, spritesOf } from '../sprites/pmd';
 import { h, mountUI } from '../ui/dom';
+import { hex } from '../config/palette';
 import { engine, ensureGestureInput, setGesturePanelVisible } from '../gesture';
 import type { GestureLabel } from '../gesture/types';
 
@@ -30,11 +31,11 @@ export class SpriteLabScene extends Phaser.Scene {
     const g = this.add.graphics();
     for (let y = 0; y < 540; y += 20) {
       for (let x = 0; x < 500; x += 20) {
-        g.fillStyle(((x + y) / 20) % 2 ? 0x2a2f45 : 0x333a55);
+        g.fillStyle(((x + y) / 20) % 2 ? hex('wall') : hex('wallSide'));
         g.fillRect(x, y, 20, 20);
       }
     }
-    g.fillStyle(0xef7d57, 0.9);
+    g.fillStyle(hex('heart'), 0.9);
     g.fillRect(CENTER.x - 24, CENTER.y, 49, 2);
     g.fillRect(CENTER.x, CENTER.y - 24, 2, 49);
 
@@ -85,7 +86,7 @@ export class SpriteLabScene extends Phaser.Scene {
     playAnim(this.sprite, this.id, this.anim, this.dir);
     this.sprite.setScale(this.zoom);
     this.frameBox.clear();
-    this.frameBox.lineStyle(2, 0x73eff7, 0.6);
+    this.frameBox.lineStyle(2, hex('uiBorder'), 0.6);
     this.frameBox.strokeRect(
       CENTER.x - (a.frameWidth * this.zoom) / 2,
       CENTER.y - (a.frameHeight * this.zoom) / 2,
@@ -95,13 +96,13 @@ export class SpriteLabScene extends Phaser.Scene {
 
     this.portrait.src = portraitUrl(this.id, this.emotion);
     this.info.replaceChildren(
-      h('div', { style: { color: 'var(--c-yellow)', fontSize: '24px' } }, `${s.name} #${s.dex}`),
+      h('div', { style: { color: 'var(--p-ui-border)', fontSize: '24px' } }, `${s.name} #${s.dex}`),
       h('div', {}, `${this.anim}${a.copyOf ? ` (= ${a.copyOf})` : ''}`),
       h('div', {}, `Khung ${a.frameWidth}×${a.frameHeight}`),
       h('div', {}, `${a.cols} cột × ${a.rows} hàng`),
       h('div', {}, `Một vòng ${Math.round(animDurationMs(this.id, this.anim))} ms`),
       h('div', {}, `Chân dung: ${this.emotion}`),
-      ...(this.gesture ? [h('div', { style: { color: 'var(--c-cyan)' } }, `Động tác: ${this.gesture}`)] : []),
+      ...(this.gesture ? [h('div', { style: { color: 'var(--p-ui-border)' } }, `Động tác: ${this.gesture}`)] : []),
     );
 
     const btn = (label: string, active: boolean, onclick: () => void, title?: string) =>
@@ -113,7 +114,7 @@ export class SpriteLabScene extends Phaser.Scene {
 
     const p = getPokemon(this.id);
     this.panel.replaceChildren(
-      h('div', { style: { color: 'var(--c-yellow)', fontSize: '26px', marginBottom: '8px' } }, 'Phòng thử sprite'),
+      h('div', { style: { color: 'var(--p-ui-border)', fontSize: '26px', marginBottom: '8px' } }, 'Phòng thử sprite'),
       section('Pokémon', ...POKEMON.map((q) => btn(q.name, q.id === this.id, () => {
         this.id = q.id;
         this.emotion = 'Normal';

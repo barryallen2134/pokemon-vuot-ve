@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { Actor } from '../sprites/actor';
 import { ART_SCALE } from '../sprites/backdrops';
-import { SCALE, VIEW } from '../config/view';
+import { SCALE } from '../config/view';
 import { DIR } from '../sprites/pmd';
 import { params } from '../state/params';
 import { save } from '../state/save';
@@ -29,7 +29,6 @@ export class TitleScene extends Phaser.Scene {
   create() {
     this.input.enabled = true;
     this.add.image(0, 0, 'bg:meadow').setOrigin(0).setScale(ART_SCALE).setDepth(-100);
-    this.add.rectangle(0, 0, VIEW.width, VIEW.height, 0x1a1c2c, 0.45).setOrigin(0).setDepth(-50);
     this.cameras.main.fadeIn(300);
 
     this.actors = [
@@ -59,7 +58,7 @@ export class TitleScene extends Phaser.Scene {
     mountUI(
       this,
       h('div', { class: 'layer col', style: { alignItems: 'center', paddingTop: '60px', gap: '12px' } },
-        h('h1', { style: { fontSize: '60px', color: 'var(--c-yellow)', textShadow: '2px 2px 0 #1a1c2c, 4px 4px 0 #5d275d' } }, 'Pokémon: Làm Quen & Vuốt Ve'),
+        h('h1', { style: { fontSize: '60px', color: 'var(--p-ui-border)', textShadow: '2px 2px 0 var(--p-cloud), 4px 4px 0 var(--p-ui-primary)' } }, 'Pokémon: Làm Quen & Vuốt Ve'),
         h('p', { style: { margin: '0 0 16px', fontSize: '24px' } }, 'Gặp 7 Pokémon hoang dã, làm quen bằng động tác tay, ném bóng rồi đưa về nhà vuốt ve.'),
         buttons),
     );
@@ -89,13 +88,13 @@ export class TitleScene extends Phaser.Scene {
     const rows = GESTURES.map(([key, name, pose, label]) =>
       h('tr', {},
         h('td', {}, h('kbd', {}, key)),
-        h('td', { style: { color: 'var(--c-yellow)', whiteSpace: 'nowrap' } }, name),
+        h('td', { style: { color: 'var(--p-ui-border)', whiteSpace: 'nowrap' } }, name),
         h('td', {}, pose),
         h('td', { class: 'muted' }, label)));
     const backdrop = h('div', { class: 'modal-backdrop', onclick: (e: Event) => e.target === backdrop && close() },
       h('div', { class: 'panel col', style: { width: '840px', gap: '10px', fontSize: '22px', lineHeight: '1.15' } },
         h('div', { class: 'row', style: { justifyContent: 'space-between' } },
-          h('h2', { style: { fontSize: '32px', color: 'var(--c-yellow)' } }, 'Hướng dẫn động tác'),
+          h('h2', { style: { fontSize: '32px', color: 'var(--p-ui-border)' } }, 'Hướng dẫn động tác'),
           h('button', { class: 'btn ghost', onclick: close }, 'Đóng')),
         h('table', { class: 'guide' }, ...rows),
         h('div', { class: 'col', style: { gap: '4px' } },

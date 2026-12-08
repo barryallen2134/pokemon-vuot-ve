@@ -3,6 +3,8 @@ import './style.css';
 import Phaser from 'phaser';
 import { GAME_W, GAME_H, computeLayout, applyLayoutCss } from './ui/stage';
 import { initGesturePanel } from './gesture';
+import { applyPaletteCss } from './ui/theme';
+import { PALETTE } from './config/palette';
 import { sfx } from './audio/sfx';
 import { BootScene } from './scenes/Boot';
 import { SpriteLabScene } from './scenes/SpriteLab';
@@ -12,6 +14,7 @@ import { EncounterScene } from './scenes/Encounter';
 import { HomeScene } from './scenes/Home';
 import { CreditsScene } from './scenes/Credits';
 
+applyPaletteCss();
 applyLayoutCss(computeLayout());
 initGesturePanel();
 
@@ -22,7 +25,7 @@ const game = new Phaser.Game({
   height: GAME_H,
   pixelArt: true,
   roundPixels: true,
-  backgroundColor: '#1a1c2c',
+  backgroundColor: PALETTE.skyHorizon,
   // #game có đúng cỡ #stage (tính trong stage.ts), FIT phóng canvas vừa khít vào đó
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   // Âm thanh tự tạo bằng Web Audio trong src/audio/sfx.ts

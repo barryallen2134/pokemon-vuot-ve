@@ -7,6 +7,7 @@ import { afterMiss, applyTrust, canTakeBall, reactionTo, rollCatch, trustDelta }
 import { Actor } from '../sprites/actor';
 import { ART_SCALE } from '../sprites/backdrops';
 import { SCALE, VIEW, spriteY } from '../config/view';
+import { hex } from '../config/palette';
 import { reactionEffect, starBurst } from '../sprites/effects';
 import { iconKey } from '../sprites/pixelArt';
 import { DIR } from '../sprites/pmd';
@@ -116,7 +117,7 @@ export class EncounterScene extends Phaser.Scene {
     } else if (s === 'aiming') {
       this.showHandBall();
       hint.replaceChildren(
-        h('div', { style: { color: 'var(--c-yellow)', fontSize: '26px', marginBottom: '4px' } }, 'Nắm tay rồi xòe tay để ném'),
+        h('div', { style: { color: 'var(--p-ui-border)', fontSize: '26px', marginBottom: '4px' } }, 'Nắm tay rồi xòe tay để ném'),
         h('div', { class: 'muted' }, 'Bàn phím: giữ 5 (nắm) rồi nhanh chóng giữ 6 (xòe).'),
       );
       a.replaceChildren(h('button', { class: 'btn ghost', onclick: () => this.backToPetting(), title: 'Phím Esc' }, 'Quay lại vuốt ve (Esc)'));
@@ -226,7 +227,9 @@ export class EncounterScene extends Phaser.Scene {
     const a = this.actor;
     a.cancelExpression();
     sfx.capture();
-    a.sprite.setTintFill(0xffffff);
+    // Lóe sáng bằng một vòng tròn trắng phía sau, không tô màu lên sprite
+    const flash = this.add.circle(a.x, a.centerY(), 20 * S, hex('cloud'), 0.9).setDepth(a.y - 1);
+    this.tweens.add({ targets: flash, alpha: 0, scale: 0.3, duration: 360, onComplete: () => flash.destroy() });
     a.shadow.setVisible(false);
     this.tweens.add({
       targets: a.sprite,
@@ -300,7 +303,7 @@ export class EncounterScene extends Phaser.Scene {
     mountUI(
       this,
       h('div', { class: 'abs panel col', style: { left: '300px', top: '204px', width: '360px', alignItems: 'center', gap: '12px' } },
-        h('div', { style: { fontSize: '36px', color: 'var(--c-yellow)' } }, `Đã thu phục ${def.name}!`),
+        h('div', { style: { fontSize: '36px', color: 'var(--p-ui-border)' } }, `Đã thu phục ${def.name}!`),
         h('div', { class: 'muted' }, `${def.name} đã về nhà bạn. (${count}/${POKEMON.length})`),
         h('div', { class: 'row' },
           h('button', { class: 'btn good big', onclick: () => this.go('Home') }, 'Về nhà'),
@@ -328,7 +331,6 @@ export class EncounterScene extends Phaser.Scene {
       duration: 300,
       ease: 'Back.easeOut',
       onComplete: () => {
-        a.sprite.clearTint();
         a.shadow.setVisible(true);
         a.setPos(SPOT.x, SPOT.y);
         a.play('Hurt', DIR.down, false);
@@ -348,7 +350,7 @@ export class EncounterScene extends Phaser.Scene {
     this.time.delayedCall(450, () => {
       engine.setMode(res.next === 'aiming' ? 'throw' : 'pet');
       this.setState(res.next);
-      this.ui.hint.prepend(h('div', { style: { color: 'var(--c-orange)', marginBottom: '4px' } }, `Trượt rồi! ${this.actor.def.name} thoát ra khỏi bóng.`));
+      this.ui.hint.prepend(h('div', { style: { color: 'var(--p-ui-text)', marginBottom: '4px' } }, `Trượt rồi! ${this.actor.def.name} thoát ra khỏi bóng.`));
     });
   }
 
@@ -378,7 +380,7 @@ export class EncounterScene extends Phaser.Scene {
 
   private congrats() {
     const box = h('div', { class: 'panel col', style: { width: '520px', alignItems: 'center', gap: '16px', padding: '20px' } },
-      h('div', { style: { fontSize: '52px', color: 'var(--c-yellow)' } }, 'Chúc mừng!'),
+      h('div', { style: { fontSize: '52px', color: 'var(--p-ui-border)' } }, 'Chúc mừng!'),
       h('div', { class: 'center-text', style: { fontSize: '26px', lineHeight: '1.15' } },
         'Bạn đã thu phục đủ 7 Pokémon bằng sự kiên nhẫn và những cái vuốt ve. Về nhà chơi với các bạn ấy nhé!'),
       h('div', { class: 'row' }, ...Array.from({ length: 7 }, () => icon('heart', 18, 16))),
@@ -400,13 +402,13 @@ export class EncounterScene extends Phaser.Scene {
       h('div', { class: 'abs panel row', style: { left: '12px', top: '12px', alignItems: 'flex-start', gap: '12px' } },
         p.el,
         h('div', { class: 'col', style: { gap: '6px', width: '172px' } },
-          h('div', { style: { fontSize: '32px', color: 'var(--c-yellow)' } }, def.name),
+          h('div', { style: { fontSize: '32px', color: 'var(--p-ui-border)' } }, def.name),
           h('div', { class: 'muted' }, `#${def.dex} · ${DIFFICULTY_NAMES[def.difficulty]}`),
           h('div', { style: { fontSize: '20px', lineHeight: '1.1' } }, def.personality))),
     );
 
     const trust = scoreBar(300, BALANCE.ballThreshold);
-    const trustText = h('span', { style: { color: 'var(--c-yellow)' } });
+    const trustText = h('span', { style: { color: 'var(--p-ui-border)' } });
     const balls = h('div', { class: 'row', style: { gap: '6px' } });
     mountUI(
       this,
@@ -432,8 +434,7 @@ export class EncounterScene extends Phaser.Scene {
 
   private renderTrust() {
     const t = this.trust;
-    const color = t >= BALANCE.ballThreshold ? 'var(--c-green)' : t >= 30 ? 'var(--c-yellow)' : 'var(--c-red)';
-    this.ui.trust.set(t, BALANCE.trustMax, color);
+    this.ui.trust.set(t, BALANCE.trustMax);
     this.ui.trustText.textContent = `${t}/${BALANCE.trustMax}`;
   }
 

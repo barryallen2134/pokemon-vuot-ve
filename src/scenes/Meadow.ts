@@ -427,7 +427,7 @@ export class MeadowScene extends Phaser.Scene {
   }
 
   private bubble(a: Actor, text: string) {
-    const el = mountUI(this, h('div', { class: 'name-tag', style: { left: `${Math.round(a.x)}px`, top: `${Math.round(a.headY() - (this.nameTag.style.display === 'block' ? 34 : 6))}px`, fontSize: '26px', color: 'var(--c-yellow)' } }, text));
+    const el = mountUI(this, h('div', { class: 'name-tag', style: { left: `${Math.round(a.x)}px`, top: `${Math.round(a.headY() - (this.nameTag.style.display === 'block' ? 34 : 6))}px`, fontSize: '26px', color: 'var(--p-ui-border)' } }, text));
     this.time.delayedCall(900, () => el.remove());
   }
 

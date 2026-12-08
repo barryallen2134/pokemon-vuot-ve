@@ -1,19 +1,21 @@
 // Hình pixel nhỏ vẽ bằng code: bóng, tim, dấu giận, nốt nhạc, ngôi sao.
 // Dùng được cả trong Phaser (texture) lẫn trong HTML (data URL).
 import type Phaser from 'phaser';
+import { PALETTE as P } from '../config/palette';
 
-const PALETTE: Record<string, string> = {
-  k: '#1a1c2c',
-  r: '#e0435a',
-  d: '#9c2a42',
-  w: '#f4f4f4',
-  s: '#94b0c2',
-  y: '#ffcd75',
-  o: '#ef7d57',
-  b: '#41a6f6',
-  g: '#333c57',
-  c: '#73eff7',
-  l: '#a7f070',
+/** Mã chữ trong hình -> màu trong bảng màu chung. */
+const COLORS: Record<string, string> = {
+  k: P.uiText,
+  r: P.heart,
+  d: P.uiSecondary,
+  w: P.cloud,
+  s: P.cloudShade,
+  y: P.flowerYellow,
+  o: P.uiSecondary,
+  b: P.skyTop,
+  g: P.cloudShade,
+  c: P.water,
+  l: P.grassLight,
 };
 
 type Icon = { rows: string[]; outline?: string };
@@ -126,7 +128,7 @@ function drawIcon(icon: Icon): HTMLCanvasElement {
     return ch !== undefined && ch !== '.';
   };
   if (icon.outline) {
-    ctx.fillStyle = PALETTE[icon.outline];
+    ctx.fillStyle = COLORS[icon.outline];
     for (let y = -1; y <= h; y++) {
       for (let x = -1; x <= w; x++) {
         if (filled(x, y)) continue;
@@ -140,7 +142,7 @@ function drawIcon(icon: Icon): HTMLCanvasElement {
     for (let x = 0; x < w; x++) {
       const ch = icon.rows[y][x];
       if (!ch || ch === '.') continue;
-      ctx.fillStyle = PALETTE[ch] ?? '#ff00ff';
+      ctx.fillStyle = COLORS[ch] ?? P.heart;
       ctx.fillRect(x + pad, y + pad, 1, 1);
     }
   }
