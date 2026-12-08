@@ -36,6 +36,15 @@ export const BALANCE = {
     perHeart: 20,
   },
 
+  /** Phòng ở nhà. */
+  home: {
+    /** Số con tối đa trong phòng; các con khác ở trong Album. */
+    roomMax: 6,
+    walkSpeed: 36,
+    /** Tốc độ con được chọn đi ra giữa thảm. */
+    toRugSpeed: 100,
+  },
+
   /** Thời gian giữ biểu cảm sau một lần vuốt (ms). */
   expressionMs: 2000,
 

@@ -315,6 +315,67 @@ function drawBlock(ctx: Ctx, b: Block, row: (y: number) => number) {
 }
 
 // ---------------------------------------------------------------------------
+// Mặt đất màn Làm quen: cỏ cùng phong cách đồng cỏ và một ụ cỏ tròn ở giữa
+// ---------------------------------------------------------------------------
+
+/** Ụ cỏ: tâm mặt trên, bán kính, chiều cao mặt trước (px). Pokémon đứng ở groundY = y. */
+export const ENCOUNTER_MOUND = { x: VIEW.width / 2, y: 400, rx: 168, ry: 40, face: 24 };
+
+function drawEncounterGround(): HTMLCanvasElement {
+  const w = VIEW.width / G;
+  const h = Math.ceil((VIEW.height - GROUND_TOP) / G);
+  const [c, ctx] = makeCanvas(w, h);
+  const rand = mulberry32(L.seed + 9);
+  const row = (worldY: number) => Math.round((worldY - GROUND_TOP) / G);
+  const r1 = row(240);
+  const r2 = row(290);
+  rect(ctx, 0, 0, w, r1, P.grassLight);
+  for (let r = r1; r < r2; r++) dither(ctx, 0, r, w, 1, P.grassLight, P.grass, (r - r1 + 0.5) / (r2 - r1));
+  rect(ctx, 0, r2, w, h - r2, P.grass);
+  const r3 = row(470);
+  for (let r = r3; r < h; r++) dither(ctx, 0, r, w, 1, P.grass, P.grassDark, Math.min(0.4, ((r - r3 + 0.5) / (h - r3)) * 0.4));
+  for (let i = 0; i < 260; i++) {
+    const x = Math.floor(rand() * w);
+    const r = Math.floor(rand() * h);
+    const y = GROUND_TOP + r * G;
+    if (y < 270) rect(ctx, x, r, 1, 1, P.grass);
+    else {
+      rect(ctx, x, r, 1, 1, P.grassDark);
+      rect(ctx, x + 1, r - 1, 1, 1, P.grassDark);
+      rect(ctx, x + 2, r, 1, 1, P.grassDark);
+    }
+  }
+  const petals = [P.flowerPink, P.flowerYellow, P.flowerWhite];
+  for (let i = 0; i < 40; i++) rect(ctx, Math.floor(rand() * w), Math.floor(rand() * h), 1, 1, petals[i % 3]);
+
+  // Ụ cỏ: bóng đổ về phải dưới, mặt trước màu đất, mặt trên màu cỏ sáng
+  const m = ENCOUNTER_MOUND;
+  const cx = m.x / G;
+  const cy = row(m.y);
+  const rx = m.rx / G;
+  const ry = m.ry / G;
+  const f = m.face / G;
+  shade(ctx, () => ellipse(ctx, cx + 3, cy + f + 2, rx, ry, P.shadow));
+  for (let d = f; d > 0; d--) ellipse(ctx, cx, cy + d, rx, ry, d === f ? P.dirtEdge : P.dirtFront);
+  ellipse(ctx, cx - 1, cy + f - 1, rx - 1, ry, P.dirtFront);
+  ellipse(ctx, cx, cy, rx, ry, P.grassDark);
+  ellipse(ctx, cx, cy - 1, rx, ry - 1, P.grassLight);
+  ellipse(ctx, cx - 6, cy - 3, rx * 0.55, ry * 0.4, P.grassLight);
+  for (let i = 0; i < 30; i++) {
+    const a = rand() * Math.PI * 2;
+    const k = Math.sqrt(rand()) * 0.9;
+    rect(ctx, Math.round(cx + Math.cos(a) * rx * k), Math.round(cy - 1 + Math.sin(a) * (ry - 1) * k), 1, 1, P.grass);
+  }
+  for (let i = 0; i < Math.round(rx * 2); i += 3) {
+    const x = Math.round(cx - rx + i + rand() * 2);
+    const dd = (x - cx) / rx;
+    if (Math.abs(dd) >= 1) continue;
+    rect(ctx, x, Math.round(cy + ry * Math.sqrt(1 - dd * dd)) + 1, 1, 1, P.grassDark);
+  }
+  return c;
+}
+
+// ---------------------------------------------------------------------------
 // Cỏ sát màn hình (tốc độ 1,2): chỉ trang trí, cao tối đa 40 px
 // ---------------------------------------------------------------------------
 
@@ -395,6 +456,7 @@ export function registerMeadowArt(textures: Phaser.Textures.TextureManager) {
   add('meadow:hills', drawHills());
   add('meadow:ground', drawGround());
   add('meadow:front', drawFrontGrass());
+  add('encounter:ground', drawEncounterGround());
   add('obj:tree0', drawTree(0));
   add('obj:tree1', drawTree(1));
   add('obj:bush', drawBush());

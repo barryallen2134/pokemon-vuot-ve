@@ -5,9 +5,11 @@ import { engine, ensureGestureInput, setGesturePanelVisible } from '../gesture';
 import type { GestureLabel } from '../gesture/types';
 import { afterMiss, applyTrust, canTakeBall, reactionTo, rollCatch, trustDelta } from '../logic/rules';
 import { Actor } from '../sprites/actor';
-import { ART_SCALE } from '../sprites/backdrops';
+import { ENCOUNTER_MOUND, GROUND_TOP, WORLD_PIXEL } from '../sprites/meadowArt';
+import { MEADOW_LAYOUT } from '../config/meadowLayout';
 import { SCALE, VIEW, spriteY } from '../config/view';
-import { hex } from '../config/palette';
+import { SHADOW_ALPHA, hex } from '../config/palette';
+import { prefersReducedMotion } from '../ui/motion';
 import { reactionEffect, starBurst } from '../sprites/effects';
 import { iconKey } from '../sprites/pixelArt';
 import { DIR } from '../sprites/pmd';
@@ -19,13 +21,22 @@ import { icon, muteButton, portrait, scoreBar } from '../ui/hud';
 
 type State = 'petting' | 'aiming' | 'throwing' | 'shaking' | 'caught' | 'escaped';
 
-/** Chỗ Pokémon đứng (x, groundY) và chỗ tay cầm bóng. */
-const SPOT = { x: VIEW.width / 2, y: 368 };
-const HAND = { x: VIEW.width / 2, y: 504 };
+/** Chỗ Pokémon đứng (x, groundY) trên ụ cỏ và chỗ tay cầm bóng. */
+const SPOT = { x: ENCOUNTER_MOUND.x, y: ENCOUNTER_MOUND.y };
+const HAND = { x: VIEW.width / 2, y: 488 };
+/** Mặt đất dưới tay cầm bóng (bóng đổ của bóng bắt đầu từ đây). */
+const HAND_GROUND = 532;
 /** Cỡ phóng Pokémon (số nguyên). */
 const S = SCALE.encounter;
-/** Cỡ phóng bóng và hiệu ứng pixel. */
+/** Cỡ phóng hiệu ứng pixel. */
 const FX = 4;
+/** Bóng ném: to khi ở gần người chơi, nhỏ dần khi bay tới Pokémon (số nguyên). */
+const BALL_NEAR = 6;
+const BALL_FAR = 3;
+/** Camera nhẹ khi vào màn và lệch nền theo chuột (docs/UPGRADE.md mục 4). */
+const ZOOM_TO = 1.05;
+const ZOOM_MS = 400;
+const PARALLAX_MAX = 6;
 
 /** Màn Làm quen và ném bóng. */
 export class EncounterScene extends Phaser.Scene {
@@ -35,7 +46,13 @@ export class EncounterScene extends Phaser.Scene {
   private trust = 0;
   private balls = 0;
   private ball: Phaser.GameObjects.Image | null = null;
+  private ballShadow: Phaser.GameObjects.Image | null = null;
   private bob: Phaser.Tweens.Tween | null = null;
+  private clouds?: Phaser.GameObjects.TileSprite;
+  /** Các lớp nền xa lệch theo chuột: [ảnh, x gốc, hệ số]. */
+  private farLayers: { obj: Phaser.GameObjects.Components.Transform; x: number; y: number; k: number }[] = [];
+  private parallax = { x: 0, y: 0 };
+  private reduced = false;
 
   private ui!: {
     portrait: ReturnType<typeof portrait>;
@@ -63,12 +80,15 @@ export class EncounterScene extends Phaser.Scene {
     this.bob = null;
     this.input.enabled = true;
 
-    this.add.image(0, 0, 'bg:encounter').setOrigin(0).setScale(ART_SCALE).setDepth(-100);
+    this.ballShadow = null;
+    this.reduced = prefersReducedMotion();
+    this.buildBackdrop();
     this.actor = new Actor(this, this.id, SPOT.x, SPOT.y, S);
     this.actor.idle(DIR.down);
     this.actor.setAlpha(0);
     this.tweens.addCounter({ from: 0, to: 1, duration: 400, onUpdate: (t) => this.actor.setAlpha(t.getValue() ?? 1) });
     this.cameras.main.fadeIn(250);
+    if (!this.reduced) this.cameras.main.zoomTo(ZOOM_TO, ZOOM_MS, 'Sine.easeOut');
 
     this.buildHud();
     this.setState('petting');
@@ -93,6 +113,43 @@ export class EncounterScene extends Phaser.Scene {
       kb?.off('keydown-ESC');
       this.actor.destroy();
     });
+  }
+
+  /** Nền cùng phong cách đồng cỏ: trời, mây, núi, đồi lệch nhẹ theo chuột; mặt đất có ụ cỏ. */
+  private buildBackdrop() {
+    const G = WORLD_PIXEL;
+    this.farLayers = [];
+    this.parallax = { x: 0, y: 0 };
+    const far = (key: string, x: number, depth: number, k: number) => {
+      const img = this.add.image(x, 0, key).setOrigin(0).setScale(G).setDepth(depth);
+      this.farLayers.push({ obj: img, x, y: 0, k });
+    };
+    this.add.image(0, 0, 'meadow:sky').setOrigin(0).setScale(G).setDepth(-140);
+    const cloudTex = this.textures.get('meadow:clouds').getSourceImage();
+    this.clouds = this.add.tileSprite(0, 8, VIEW.width / G, cloudTex.height, 'meadow:clouds').setOrigin(0).setScale(G).setDepth(-135);
+    far('meadow:mountains', -120, -130, 0.5);
+    far('meadow:hills', -240, -120, 1);
+    this.add.image(0, GROUND_TOP, 'encounter:ground').setOrigin(0).setScale(G).setDepth(-100);
+    // Vài cây bụi phía xa, không lệch theo chuột vì đứng trên mặt đất
+    for (const t of [{ x: 96, y: 236, k: 'obj:tree0' }, { x: 860, y: 240, k: 'obj:tree1' }, { x: 210, y: 252, k: 'obj:bush' }, { x: 760, y: 256, k: 'obj:bush' }]) {
+      const tree = t.k !== 'obj:bush';
+      this.add.image(t.x, t.y, t.k).setOrigin(0.5, tree ? 52 / 54 : 18 / 20).setScale(3).setDepth(t.y);
+    }
+  }
+
+  update(_time: number, delta: number) {
+    if (this.clouds) this.clouds.tilePositionX += (MEADOW_LAYOUT.cloudDriftPx * delta) / 1000 / WORLD_PIXEL;
+    if (this.reduced) return;
+    const p = this.input.activePointer;
+    const tx = Phaser.Math.Clamp(p.x / VIEW.width - 0.5, -0.5, 0.5) * 2;
+    const ty = Phaser.Math.Clamp(p.y / VIEW.height - 0.5, -0.5, 0.5) * 2;
+    const ease = Math.min(1, delta / 200);
+    this.parallax.x += (tx - this.parallax.x) * ease;
+    this.parallax.y += (ty - this.parallax.y) * ease;
+    for (const l of this.farLayers) {
+      l.obj.setPosition(Math.round(l.x - this.parallax.x * PARALLAX_MAX * l.k), Math.round(l.y - this.parallax.y * PARALLAX_MAX * 0.5 * l.k));
+    }
+    if (this.clouds) this.clouds.setX(Math.round(-this.parallax.x * PARALLAX_MAX * 0.3));
   }
 
   // ---------------------------------------------------------------------------
@@ -174,11 +231,15 @@ export class EncounterScene extends Phaser.Scene {
 
   private showHandBall() {
     if (!this.ball) {
-      this.ball = this.add.image(HAND.x, HAND.y + 60, iconKey('ball')).setScale(FX).setDepth(9000);
+      this.ball = this.add.image(HAND.x, HAND.y + 60, iconKey('ball')).setScale(BALL_NEAR).setDepth(9000);
       this.tweens.add({ targets: this.ball, y: HAND.y, duration: 250, ease: 'Back.easeOut' });
     }
+    if (!this.ballShadow) {
+      this.ballShadow = this.add.image(HAND.x, HAND_GROUND, 'obj:shadow').setAlpha(SHADOW_ALPHA).setDepth(8999);
+    }
+    this.setBallShadow(HAND.x, HAND_GROUND, BALL_NEAR);
     this.bob?.remove();
-    this.ball.setPosition(HAND.x, this.ball.y).setAngle(0).setAlpha(1).setScale(FX);
+    this.ball.setPosition(HAND.x, this.ball.y).setAngle(0).setAlpha(1).setScale(BALL_NEAR);
     this.bob = this.tweens.add({ targets: this.ball, y: HAND.y - 6, duration: 450, yoyo: true, repeat: -1, ease: 'Sine.easeInOut', delay: 260 });
   }
 
@@ -187,6 +248,13 @@ export class EncounterScene extends Phaser.Scene {
     this.bob = null;
     this.ball?.destroy();
     this.ball = null;
+    this.ballShadow?.destroy();
+    this.ballShadow = null;
+  }
+
+  /** Bóng đổ của quả bóng trên mặt đất, to nhỏ theo cỡ bóng. */
+  private setBallShadow(x: number, groundY: number, scale: number) {
+    this.ballShadow?.setPosition(Math.round(x), Math.round(groundY)).setDisplaySize(10 * scale, 3 * scale).setVisible(true);
   }
 
   private onThrow() {
@@ -216,6 +284,9 @@ export class EncounterScene extends Phaser.Scene {
           u * u * p0.y + 2 * u * t * ctrl.y + t * t * target.y,
         );
         ball.setAngle(t * 720);
+        const s = Math.round(BALL_NEAR + (BALL_FAR - BALL_NEAR) * t);
+        ball.setScale(s);
+        this.setBallShadow(ball.x, HAND_GROUND + (SPOT.y + 6 - HAND_GROUND) * t, s);
       },
       onComplete: () => this.absorb(),
     });
@@ -249,7 +320,7 @@ export class EncounterScene extends Phaser.Scene {
       onComplete: () => {
         this.tweens.add({
           targets: ball,
-          y: SPOT.y - 12,
+          y: SPOT.y - 6 * BALL_FAR,
           duration: 520,
           ease: 'Bounce.easeOut',
           onComplete: () => this.shake(),
@@ -293,7 +364,7 @@ export class EncounterScene extends Phaser.Scene {
     const ball = this.ball!;
     sfx.caught();
     starBurst(this, ball.x, ball.y, FX);
-    this.tweens.add({ targets: ball, scale: FX * 1.15, duration: 120, yoyo: true });
+    this.tweens.add({ targets: ball, scale: BALL_FAR + 1, duration: 120, yoyo: true });
     save.addCaught(this.id);
     this.ui.portrait.set(this.id, 'Happy');
     this.ui.bottom.style.display = 'none';
@@ -321,7 +392,8 @@ export class EncounterScene extends Phaser.Scene {
     const a = this.actor;
     sfx.miss();
     // Bóng bật mở, con vật thoát ra
-    this.tweens.add({ targets: ball, alpha: 0, scale: FX * 1.6, duration: 250, onComplete: () => this.hideHandBall() });
+    this.ballShadow?.setVisible(false);
+    this.tweens.add({ targets: ball, alpha: 0, scale: BALL_FAR + 2, duration: 250, onComplete: () => this.hideHandBall() });
     a.sprite.setVisible(true).setPosition(ball.x, ball.y).setScale(0);
     this.tweens.add({
       targets: a.sprite,

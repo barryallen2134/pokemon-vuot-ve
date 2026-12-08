@@ -7,6 +7,7 @@ import {
 import { registerIcons } from '../sprites/pixelArt';
 import { registerBackdrops } from '../sprites/backdrops';
 import { registerMeadowArt } from '../sprites/meadowArt';
+import { registerRoomArt } from '../sprites/roomArt';
 import { params } from '../state/params';
 
 /** Nạp manifest, sprite, tạo animation và hình vẽ bằng code, rồi chuyển màn. */
@@ -52,6 +53,7 @@ export class BootScene extends Phaser.Scene {
       registerIcons(this.textures);
       registerBackdrops(this.textures);
       registerMeadowArt(this.textures);
+      registerRoomArt(this.textures);
       this.scene.start(params.lab ? 'SpriteLab' : params.debug ? 'Home' : 'Title');
     });
     this.load.start();

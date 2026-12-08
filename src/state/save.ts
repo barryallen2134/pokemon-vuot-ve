@@ -1,52 +1,24 @@
-// Lưu tiến trình vào localStorage: bộ sưu tập, thân thiết, tắt tiếng. Có số phiên bản.
-import { POKEMON_IDS, isPokemonId, type PokemonId } from '../config/pokemon';
+// Lưu tiến trình vào localStorage: bộ sưu tập, thân thiết, phòng, tắt tiếng. Có số phiên bản.
+// Phần làm sạch và chuyển bản cũ nằm trong saveData.ts.
 import { BALANCE } from '../config/balance';
+import { POKEMON_IDS, type PokemonId } from '../config/pokemon';
+import { defaultSave, sanitizeSave, type SaveData } from './saveData';
 
 const KEY = 'pokemon-vuot-ve:save';
-const VERSION = 1;
-
-export interface SaveData {
-  version: typeof VERSION;
-  caught: PokemonId[];
-  friendship: Partial<Record<PokemonId, number>>;
-  muted: boolean;
-  congratsShown: boolean;
-}
-
-function defaults(): SaveData {
-  return { version: VERSION, caught: [], friendship: {}, muted: false, congratsShown: false };
-}
-
-/** Đọc và làm sạch dữ liệu; hỏng hoặc khác phiên bản thì bắt đầu mới. */
-function sanitize(raw: unknown): SaveData {
-  const d = defaults();
-  if (!raw || typeof raw !== 'object') return d;
-  const r = raw as Record<string, unknown>;
-  if (r.version !== VERSION) return d;
-  if (Array.isArray(r.caught)) d.caught = [...new Set(r.caught.filter(isPokemonId))];
-  if (r.friendship && typeof r.friendship === 'object') {
-    for (const [id, v] of Object.entries(r.friendship as Record<string, unknown>)) {
-      if (isPokemonId(id) && typeof v === 'number' && Number.isFinite(v)) {
-        d.friendship[id] = Math.min(BALANCE.friendship.max, Math.max(0, Math.round(v)));
-      }
-    }
-  }
-  d.muted = r.muted === true;
-  d.congratsShown = r.congratsShown === true;
-  return d;
-}
 
 function load(): SaveData {
   try {
     const text = window.localStorage.getItem(KEY);
-    return text ? sanitize(JSON.parse(text)) : defaults();
+    return text ? sanitizeSave(JSON.parse(text)) : defaultSave();
   } catch (err) {
     console.warn('Không đọc được bản lưu, bắt đầu mới', err);
-    return defaults();
+    return defaultSave();
   }
 }
 
 let data: SaveData = load();
+// Ghi lại ngay để bản cũ được nâng lên phiên bản mới
+if (typeof window !== 'undefined') persist();
 
 function persist() {
   try {
@@ -67,10 +39,12 @@ export const save = {
   caughtCount(): number {
     return data.caught.length;
   },
+  /** Bắt được con mới: phòng còn chỗ thì vào phòng luôn. */
   addCaught(id: PokemonId) {
     if (data.caught.includes(id)) return;
     data.caught.push(id);
     data.friendship[id] ??= 0;
+    if (data.room.length < BALANCE.home.roomMax) data.room.push(id);
     persist();
   },
   friendship(id: PokemonId): number {
@@ -78,6 +52,15 @@ export const save = {
   },
   setFriendship(id: PokemonId, value: number) {
     data.friendship[id] = value;
+    persist();
+  },
+  /** Các con đang ở trong phòng. */
+  roomList(): PokemonId[] {
+    return [...data.room];
+  },
+  /** Ghi lại danh sách phòng (chỉ nhận con đã bắt, tối đa roomMax). */
+  setRoom(ids: readonly PokemonId[]) {
+    data.room = [...new Set(ids)].filter((id) => data.caught.includes(id)).slice(0, BALANCE.home.roomMax);
     persist();
   },
   get muted(): boolean {
@@ -97,10 +80,10 @@ export const save = {
   hasProgress(): boolean {
     return data.caught.length > 0 || Object.keys(data.friendship).length > 0;
   },
-  /** Chơi lại từ đầu: xóa bộ sưu tập và thân thiết, giữ cài đặt âm thanh. */
+  /** Chơi lại từ đầu: xóa bộ sưu tập, thân thiết và phòng, giữ cài đặt âm thanh. */
   reset() {
     const muted = data.muted;
-    data = { ...defaults(), muted };
+    data = { ...defaultSave(), muted };
     persist();
   },
 };

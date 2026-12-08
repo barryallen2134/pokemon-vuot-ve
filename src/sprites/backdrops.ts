@@ -1,7 +1,8 @@
-// Nền và đồ vật vẽ bằng code (canvas 2D): đồng cỏ, cây, bụi, phòng, nền làm quen.
+// Hàm vẽ pixel dùng chung (canvas 2D), nền đồng cỏ phẳng cho Tiêu đề và Credits, bóng đổ dưới chân.
+// Đồng cỏ 2.5D ở meadowArt.ts, phòng ở roomArt.ts.
 // Dùng seed cố định để bản đồ không đổi mỗi lần tải. Màu chỉ lấy từ src/config/palette.ts.
 import type Phaser from 'phaser';
-import { PALETTE as P, SHADOW_ALPHA } from '../config/palette';
+import { PALETTE as P } from '../config/palette';
 /** Nền vẽ ở cỡ 480×270 rồi phóng ART_SCALE lần khi hiện lên canvas 960×540. */
 export const ART_SCALE = 2;
 const W = 480;
@@ -49,8 +50,6 @@ const ART_MEADOW = {
   pathY: (x: number) => 152 + 14 * Math.sin(x / 62 + 0.6),
   pathHalf: 9,
 };
-
-const K = ART_SCALE;
 
 function drawGrass(ctx: Ctx, rand: () => number, w: number, h: number, scale = 1) {
   rect(ctx, 0, 0, w, h, P.grass);
@@ -117,178 +116,6 @@ function drawMeadow(): HTMLCanvasElement {
   return c;
 }
 
-// ---------------------------------------------------------------------------
-// Phòng ở nhà
-// ---------------------------------------------------------------------------
-
-const ART_ROOM = {
-  wallBottom: 66,
-  rug: { x: 186, y: 136, w: 188, h: 84 },
-  bed: { x: 388, y: 52, w: 80, h: 100 },
-  plant: { x: 26, y: 84, r: 11 },
-  bounds: { left: 14, right: W - 14, top: 84, bottom: H - 8 },
-};
-
-const box = (b: { left: number; right: number; top: number; bottom: number }) =>
-  ({ left: b.left * K, right: b.right * K, top: b.top * K, bottom: b.bottom * K });
-const rectK = (r: { x: number; y: number; w: number; h: number }) => ({ x: r.x * K, y: r.y * K, w: r.w * K, h: r.h * K });
-
-/** Bố cục phòng theo tọa độ canvas 960×540. */
-export const ROOM = {
-  wallBottom: ART_ROOM.wallBottom * K,
-  rug: rectK(ART_ROOM.rug),
-  bed: rectK(ART_ROOM.bed),
-  plant: { x: ART_ROOM.plant.x * K, y: ART_ROOM.plant.y * K, r: ART_ROOM.plant.r * K },
-  bounds: box(ART_ROOM.bounds),
-};
-
-export function roomRugCenter() {
-  return { x: ROOM.rug.x + ROOM.rug.w / 2, y: ROOM.rug.y + ROOM.rug.h / 2 + 12 };
-}
-
-function drawRoom(): HTMLCanvasElement {
-  const [c, ctx] = makeCanvas(W, H);
-  const rand = mulberry32(42);
-  const wb = ART_ROOM.wallBottom;
-
-  // Tường giấy dán sọc
-  rect(ctx, 0, 0, W, wb, P.wall);
-  for (let x = 0; x < W; x += 14) rect(ctx, x, 0, 5, wb, P.wallSide);
-  for (let x = 7; x < W; x += 28) for (let y = 8; y < wb - 8; y += 16) rect(ctx, x, y, 1, 1, P.wallSide);
-  rect(ctx, 0, 0, W, 3, P.dirtEdge);
-  rect(ctx, 0, wb - 6, W, 6, P.dirtEdge);
-  rect(ctx, 0, wb - 6, W, 1, P.dirtFront);
-
-  // Sàn gỗ
-  const planks = [P.floorLight, P.floorDark, P.floorLight];
-  for (let y = wb, row = 0; y < H; y += 9, row++) {
-    rect(ctx, 0, y, W, 9, planks[row % planks.length]);
-    rect(ctx, 0, y, W, 1, P.dirtEdge);
-    rect(ctx, 0, y + 1, W, 1, P.wall);
-    let x = Math.floor(rand() * 60);
-    while (x < W) {
-      rect(ctx, x, y + 1, 1, 8, P.dirtEdge);
-      x += 56 + Math.floor(rand() * 40);
-    }
-    for (let i = 0; i < 6; i++) rect(ctx, Math.floor(rand() * W), y + 3 + Math.floor(rand() * 4), 3, 1, P.floorDark);
-  }
-
-  // Cửa sổ
-  const wx = 262, wy = 9, ww = 76, wh = 42;
-  rect(ctx, wx - 3, wy - 3, ww + 6, wh + 6, P.trunk);
-  rect(ctx, wx, wy, ww, wh, P.skyHorizon);
-  rect(ctx, wx, wy + wh / 2, ww, wh / 2, P.skyTop);
-  ellipse(ctx, wx + 20, wy + 12, 9, 3, P.cloud);
-  ellipse(ctx, wx + 28, wy + 10, 6, 3, P.cloud);
-  ellipse(ctx, wx + 56, wy + 28, 7, 2, P.cloud);
-  rect(ctx, wx + ww / 2 - 1, wy, 3, wh, P.trunk);
-  rect(ctx, wx, wy + wh / 2 - 1, ww, 3, P.trunk);
-  rect(ctx, wx - 6, wy + wh + 2, ww + 12, 4, P.dirtEdge);
-  rect(ctx, wx - 6, wy + wh + 2, ww + 12, 1, P.floorDark);
-
-  // Tranh treo tường
-  rect(ctx, 150, 14, 44, 30, P.trunk);
-  rect(ctx, 153, 17, 38, 24, P.grassLight);
-  rect(ctx, 153, 17, 38, 12, P.skyHorizon);
-  ellipse(ctx, 166, 33, 12, 7, P.tree);
-  ellipse(ctx, 182, 34, 10, 5, P.water);
-  rect(ctx, 183, 20, 4, 4, P.flowerYellow);
-
-  // Kệ sách nhỏ
-  rect(ctx, 72, 22, 50, 4, P.dirtEdge);
-  const books = [P.rug, P.rug, P.flowerYellow, P.tree, P.uiSecondary];
-  for (let i = 0, x = 76; i < 7; i++) {
-    const bw = 4 + (i % 3);
-    const bh = 12 + ((i * 5) % 5);
-    rect(ctx, x, 22 - bh, bw, bh, books[i % books.length]);
-    x += bw + 1;
-  }
-
-  // Thảm
-  const { x: rx, y: ry, w: rw, h: rh } = ART_ROOM.rug;
-  ctx.globalAlpha = SHADOW_ALPHA;
-  rect(ctx, rx + 2, ry + 3, rw, rh, P.shadow);
-  ctx.globalAlpha = 1;
-  rect(ctx, rx, ry, rw, rh, P.rug);
-  rect(ctx, rx + 4, ry + 4, rw - 8, rh - 8, P.rugPattern);
-  rect(ctx, rx + 8, ry + 8, rw - 16, rh - 16, P.rug);
-  rect(ctx, rx + 10, ry + 10, rw - 20, rh - 20, P.rugPattern);
-  for (let x = rx + 18; x < rx + rw - 14; x += 16) {
-    for (let y = ry + 18; y < ry + rh - 14; y += 16) {
-      rect(ctx, x + 2, y, 1, 1, P.flowerYellow);
-      rect(ctx, x + 1, y + 1, 3, 1, P.flowerYellow);
-      rect(ctx, x, y + 2, 5, 1, P.flowerYellow);
-      rect(ctx, x + 1, y + 3, 3, 1, P.flowerYellow);
-      rect(ctx, x + 2, y + 4, 1, 1, P.flowerYellow);
-    }
-  }
-  for (let y = ry + 2; y < ry + rh - 2; y += 3) {
-    rect(ctx, rx - 3, y, 3, 1, P.cloud);
-    rect(ctx, rx + rw, y, 3, 1, P.cloud);
-  }
-
-  // Giường
-  const b = ART_ROOM.bed;
-  ctx.globalAlpha = SHADOW_ALPHA;
-  rect(ctx, b.x + 3, b.y + 6, b.w, b.h, P.shadow);
-  ctx.globalAlpha = 1;
-  rect(ctx, b.x, b.y, b.w, b.h, P.trunk);
-  rect(ctx, b.x, b.y, b.w, 12, P.dirtEdge);
-  rect(ctx, b.x + 2, b.y + 2, b.w - 4, 3, P.dirtFront);
-  rect(ctx, b.x + 4, b.y + 12, b.w - 8, b.h - 16, P.cloud);
-  rect(ctx, b.x + 10, b.y + 15, b.w - 20, 14, P.cloudShade);
-  rect(ctx, b.x + 10, b.y + 28, b.w - 20, 1, P.mountain);
-  rect(ctx, b.x + 4, b.y + 38, b.w - 8, b.h - 42, P.rug);
-  rect(ctx, b.x + 4, b.y + 38, b.w - 8, 4, P.skyTop);
-  for (let x = b.x + 10; x < b.x + b.w - 8; x += 12) rect(ctx, x, b.y + 50, 6, 1, P.uiBorder);
-  rect(ctx, b.x + 4, b.y + b.h - 6, b.w - 8, 2, P.uiBorder);
-
-  // Chậu cây
-  const p = ART_ROOM.plant;
-  ellipse(ctx, p.x, p.y - 14, 12, 10, P.treeDark);
-  ellipse(ctx, p.x - 4, p.y - 18, 7, 6, P.treeDark);
-  ellipse(ctx, p.x + 5, p.y - 12, 6, 5, P.tree);
-  rect(ctx, p.x - 7, p.y - 6, 14, 12, P.dirtFront);
-  rect(ctx, p.x - 8, p.y - 7, 16, 3, P.floorDark);
-  rect(ctx, p.x + 3, p.y - 4, 3, 9, P.dirtEdge);
-  return c;
-}
-
-// ---------------------------------------------------------------------------
-// Nền màn làm quen
-// ---------------------------------------------------------------------------
-
-function drawEncounter(): HTMLCanvasElement {
-  const [c, ctx] = makeCanvas(W, H);
-  const rand = mulberry32(777);
-  drawGrass(ctx, rand, W, H, 2);
-  // Khoảng đất trống giữa màn
-  ellipse(ctx, 240, 168, 118, 34, P.grassDark);
-  ellipse(ctx, 240, 166, 112, 31, P.grassLight);
-  ellipse(ctx, 240, 165, 100, 26, P.grassLight);
-  for (let i = 0; i < 50; i++) {
-    const a = rand() * Math.PI * 2;
-    const r = Math.sqrt(rand());
-    rect(ctx, 240 + Math.cos(a) * 96 * r, 165 + Math.sin(a) * 24 * r, 2, 1, P.treeLight);
-  }
-  // Bụi cây viền màn
-  const bushes: [number, number, number][] = [
-    [10, 40, 30], [60, 22, 26], [470, 46, 30], [420, 20, 24], [6, 250, 28], [474, 256, 30],
-  ];
-  for (const [x, y, r] of bushes) {
-    ellipse(ctx, x, y, r + 1, Math.round(r * 0.6) + 1, P.treeDark);
-    ellipse(ctx, x, y, r, Math.round(r * 0.6), P.treeDark);
-    ellipse(ctx, x - r / 3, y - r / 5, r / 2, r / 4, P.tree);
-  }
-  for (let i = 0; i < 18; i++) {
-    const x = Math.round(rand() * W);
-    const y = Math.round(30 + rand() * (H - 40));
-    if (Math.abs(x - 240) < 120 && Math.abs(y - 166) < 40) continue;
-    drawFlower(ctx, x, y, rand() < 0.5 ? P.cloud : P.flowerPink);
-  }
-  return c;
-}
-
 /** Bóng đổ hình elip dưới chân Pokémon. */
 function drawShadow(): HTMLCanvasElement {
   const [c, ctx] = makeCanvas(20, 7);
@@ -301,7 +128,5 @@ export function registerBackdrops(textures: Phaser.Textures.TextureManager) {
     if (!textures.exists(key)) textures.addCanvas(key, canvas);
   };
   add('bg:meadow', drawMeadow());
-  add('bg:room', drawRoom());
-  add('bg:encounter', drawEncounter());
   add('obj:shadow', drawShadow());
 }
