@@ -1,8 +1,10 @@
 # Workflow vibe code: game thu phục và vuốt ve Pokémon
 
-Game web 2D pixel: gặp 7 Pokémon hoang dã, làm quen bằng động tác tay, ném bóng thu phục, rồi mang về nhà vuốt ve. Bản đầu chơi bằng bàn phím và nút bấm. Khi có model Teachable Machine, nhóm thêm một file có sẵn ở cuối tài liệu và điền link model, không sửa các màn chơi.
+Game web 2D pixel: gặp 14 Pokémon hoang dã, làm quen bằng động tác tay, ném bóng thu phục, rồi mang về nhà vuốt ve. Bản đầu chơi bằng bàn phím và nút bấm. Khi có model Teachable Machine, nhóm thêm một file có sẵn ở cuối tài liệu và điền link model, không sửa các màn chơi.
 
 **Cách dùng file này:** lưu vào dự án thành `docs/SPEC.md`. Các prompt bên dưới đều bảo AI đọc file đó, nên không phải dán lại luật chơi mỗi lần.
+
+**Bản nâng cấp:** game đã được nâng cấp theo `docs/UPGRADE.md` (14 Pokémon, canvas 960×540, đồng cỏ 2.5D cuộn ngang, phòng tối đa 6 con kèm album, save phiên bản 2). Các mục 1–4 dưới đây đã cập nhật theo UPGRADE. Mục 5 giữ nguyên các prompt của bản đầu để tham khảo; khi hai file khác nhau, UPGRADE thắng.
 
 ## Mục lục
 
@@ -18,10 +20,10 @@ Game web 2D pixel: gặp 7 Pokémon hoang dã, làm quen bằng động tác tay
 
 ### Vòng chơi
 
-1. **Đồng cỏ:** 7 con đi lại tự do. Người chơi bấm vào một con để tiếp cận.
+1. **Đồng cỏ:** 14 con đi lại tự do trên đồng cỏ rộng gấp đôi màn hình, kéo chuột hoặc phím mũi tên để cuộn ngang. Người chơi bấm vào một con để tiếp cận.
 2. **Làm quen:** động tác nó thích làm thanh tin tưởng tăng, động tác nó ghét làm thanh giảm. Về 0 thì nó bỏ chạy.
 3. **Ném bóng:** khi tin tưởng từ 60 trở lên, bấm "Lấy bóng", nắm tay rồi xòe tay để ném.
-4. **Ở nhà:** con đã bắt về sống trong phòng. Vuốt ve để xem biểu cảm và tăng điểm thân thiết.
+4. **Ở nhà:** tối đa 6 con đã bắt sống trong phòng, các con khác nằm trong Album và đổi vào phòng được. Vuốt ve để xem biểu cảm và tăng điểm thân thiết.
 
 ### Lựa chọn kỹ thuật
 
@@ -29,9 +31,10 @@ Game web 2D pixel: gặp 7 Pokémon hoang dã, làm quen bằng động tác tay
 | --- | --- | --- |
 | Khung dự án | Vite + TypeScript | Chạy ngay bằng `npm run dev`, TypeScript giúp AI ít viết sai tên |
 | Game | Phaser 3 | Có sẵn spritesheet, animation, chuyển màn |
+| Khung hình | Canvas 960×540, `Scale.FIT` | Vừa khít màn hình, giữ tỉ lệ 16:9; sprite phóng theo số nguyên (xem `src/config/view.ts`) |
 | Giao diện | HTML/CSS đặt trên canvas | Nút, thanh điểm và khung webcam dễ làm và nét hơn |
 | Font | VT323 (Google Fonts) | Kiểu pixel, có dấu tiếng Việt |
-| Lưu tiến trình | localStorage | Không cần server hay tài khoản |
+| Lưu tiến trình | localStorage, save phiên bản 2 | Không cần server hay tài khoản; save phiên bản 1 tự chuyển lên |
 | Nhận diện tay | Bàn phím trước, Teachable Machine sau | Hai nguồn dùng chung một giao diện code |
 
 ## 2. Luật chơi
@@ -50,7 +53,7 @@ Có 7 nhãn. Tên nhãn phải giống hệt nhau trong code và trên Teachable
 | `xoe_tay` | Thả bóng | Lòng bàn tay hướng vào camera, ngón chỉ lên | 6 |
 | `khong_lam_gi` | Không làm gì | Không có tay trong khung | Không bấm |
 
-### 7 Pokémon
+### 14 Pokémon
 
 | Pokémon | Số | Tính cách | Thích | Ghét | Ngoài đồng cỏ | Độ khó |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -61,8 +64,15 @@ Có 7 nhãn. Tên nhãn phải giống hệt nhau trong code và trên Teachable
 | Charmander | 0004 | Háo thắng | `cung_tay` | `gai_cam` | Đi tuần qua lại | Vừa |
 | Snorlax | 0143 | Lười | `xoa_dau` | `cung_tay` | Ngủ chắn giữa đường | Vừa |
 | Gengar | 0094 | Tinh nghịch | `cung_tay` | `om_ma` | Hiện 4 giây, ẩn 2 giây | Khó |
+| Bulbasaur | 0001 | Hiền, thích phơi nắng | `gai_cam` | `cung_tay` | Ngồi sưởi nắng, thỉnh thoảng đi chậm | Dễ |
+| Squirtle | 0007 | Nghịch, thích thể hiện | `cung_tay` | `om_ma` | Đi quanh bờ ao | Dễ |
+| Togepi | 0175 | Em bé, mau khóc | `om_ma` | `cung_tay` | Lạch bạch đi theo con gần nhất | Dễ |
+| Piplup | 0393 | Kiêu hãnh | `xoa_dau` | `choc_ma` | Đi oai vệ, lâu lâu dừng tạo dáng | Vừa |
+| Meowth | 0052 | Tinh ranh, mê đồ lấp lánh | `gai_cam` | `xoa_dau` | Chạy đến các điểm lấp lánh trên cỏ | Vừa |
+| Mimikyu | 0778 | Cô đơn, muốn được ôm | `om_ma` | `xoa_dau` | Đứng dưới bóng cây, lùi lại khi chuột đến gần | Vừa |
+| Mew | 0151 | Ham chơi, bí ẩn | `choc_ma` | `gai_cam` | Bay lượn hình số 8 | Khó |
 
-Không hiện sẵn động tác thích hay ghét. Người chơi đoán qua biểu cảm.
+Không hiện sẵn động tác thích hay ghét. Người chơi đoán qua biểu cảm. Tính cả 14 con, mỗi động tác có 2–3 con thích và 2–3 con ghét. Mỗi cách di chuyển ngoài đồng cỏ là một file trong `src/behaviors/`.
 
 ### Biểu cảm
 
@@ -77,6 +87,13 @@ Mỗi ô gồm **chân dung + animation**, đúng tên file trên PMDCollab.
 | Charmander | Happy + Nod | Angry + Rotate | Shouting + Attack | Teary-Eyed + Sit | Joyous + Hop |
 | Snorlax | Happy + Sleep | Joyous + Sleep | Stunned + Idle | Sigh + Idle | Angry + Stomp |
 | Gengar | Surprised + LookUp | Happy + Nod | Determined + Swing | Worried + Sink | Joyous + Hop |
+| Bulbasaur | Happy + Nod | Joyous + Hop | Surprised + Shake | Inspired + Sit | Worried + Cringe |
+| Squirtle | Happy + Nod | Inspired + LookUp | Angry + Rotate | Worried + Withdraw | Joyous + Pose |
+| Togepi | Happy + Rotate | Inspired + Appeal | Surprised + Hop | Joyous + Dance | Crying + Hurt |
+| Piplup | Joyous + Pose | Happy + Nod | Angry + Attack | Teary-Eyed + Sit | Determined + Charge |
+| Meowth | Angry + Swing | Joyous + Laying | Surprised + Hop | Sigh + Sit | Determined + MultiStrike |
+| Mimikyu | Angry + Strike | Stunned + Idle | Worried + Rotate | Joyous + Hop | Determined + Charge |
+| Mew | Happy + Nod | Angry + Cringe | Joyous + Twirl | Inspired + Float | Surprised + TumbleBack |
 
 Khi không có động tác: chân dung Normal + Idle. Riêng Snorlax: Normal + Sleep.
 
@@ -97,14 +114,22 @@ Khi không có động tác: chân dung Normal + Idle. Riêng Snorlax: Normal + 
 | Số bóng mỗi lần gặp | 3, hết bóng thì nó bỏ đi |
 | Con bỏ chạy quay lại sau | 20 giây |
 | Thân thiết ở nhà | từ 0 đến 100; thích +5, bình thường +2, ghét −3; mỗi 20 điểm là một tim |
+| Số con trong phòng | tối đa 6; con mới bắt tự vào phòng nếu còn chỗ, không thì nằm trong Album |
+
+### Cỡ sprite, khung nhìn và lưu tiến trình
+
+- Canvas 960×540, đồng cỏ rộng 1920. Cỡ phóng sprite luôn là số nguyên: đồng cỏ 3, 4 hoặc 5 theo xa gần (`depthScale`), trong phòng 4, làm quen và con đang chọn ở nhà 6, chân dung 4. Bảng đầy đủ ở mục 3 của `docs/UPGRADE.md`.
+- `y` của mỗi con là chỗ chân chạm đất (`groundY`). Xa gần, bóng đổ và thứ tự vẽ đều tính từ số này.
+- Nền đồng cỏ gồm nhiều lớp trôi theo tốc độ khác nhau khi cuộn, bảng màu ban ngày trong `src/config/palette.ts`. Mọi hình nền vẽ một lần lúc tải, không vẽ lại mỗi khung hình.
+- Save phiên bản 2 có thêm danh sách con trong phòng. Save phiên bản 1 (7 con) mở được: giữ con đã bắt và thân thiết, tự xếp tối đa 6 con vào phòng; người đã bắt đủ 7 con cũ thấy 7/14 và không hiện màn chúc mừng.
 
 ## 3. Sprite từ PMDCollab
 
-Kho [SpriteCollab](https://github.com/PMDCollab/SpriteCollab) có đủ 16 chân dung cảm xúc và các animation trong bảng trên cho cả 7 con. Kho này **chỉ có nhân vật**. Nền cỏ, phòng, bóng và trái tim phải tự vẽ bằng code hoặc lấy từ bộ tile miễn phí khác.
+Kho [SpriteCollab](https://github.com/PMDCollab/SpriteCollab) có đủ 16 chân dung cảm xúc và các animation trong bảng trên cho cả 14 con. Kho này **chỉ có nhân vật**. Nền cỏ, phòng, bóng và trái tim phải tự vẽ bằng code hoặc lấy từ bộ tile miễn phí khác.
 
 ### Vị trí file
 
-`XXXX` là số ở bảng 7 Pokémon.
+`XXXX` là số ở bảng 14 Pokémon.
 
 | Cần gì | Đường dẫn trong kho |
 | --- | --- |
@@ -130,7 +155,7 @@ Xem thêm [mô tả định dạng](https://wiki.pmdo.pmdcollab.org/PMD_Sprite_F
 - Thẻ `CopyOf` nghĩa là animation đó dùng lại ảnh của animation khác.
 - Bỏ qua các file `-Offsets.png` và `-Shadow.png`.
 
-**Animation không con nào thiếu:** Idle, Walk, Sleep, Hurt, Attack, Charge, Swing, Double, Rotate, Hop. Snorlax và Psyduck có ít animation hơn các con khác. Khi đổi bảng biểu cảm cho hai con này, hãy chọn trong nhóm trên.
+**Animation không con nào thiếu:** Idle, Walk, Sleep, Hurt, Attack, Charge, Swing, Double, Rotate, Hop. Snorlax, Psyduck, Togepi và Mimikyu có ít animation hơn các con khác. Khi đổi bảng biểu cảm cho các con này, hãy chọn trong nhóm trên (Togepi có thêm Appeal, Dance; Mimikyu có thêm Shoot, Strike). File chân dung tên kết thúc bằng `^`, như `Happy^.png`, là bản cho hướng ngược lại, bỏ qua.
 
 ### Ghi nguồn là bắt buộc
 
@@ -157,13 +182,17 @@ TeachableSource (webcam, cắm sau)     ──┘    lọc độ tin cậy     c
 public/assets/pmd/        sprite tải về từ PMDCollab
 public/model/             để trống, sau này bỏ model vào đây nếu muốn chạy offline
 scripts/fetch-assets.mjs  tải sprite và đọc AnimData.xml
-src/config/pokemon.ts     7 con: thích, ghét, bảng biểu cảm
+src/config/pokemon.ts     14 con: thích, ghét, bảng biểu cảm
 src/config/balance.ts     các con số cân bằng
+src/config/view.ts        canvas, cỡ phóng sprite, depthScale
+src/config/palette.ts     bảng màu ban ngày
+src/config/meadowLayout.ts, roomLayout.ts  bố cục đồng cỏ và phòng
+src/behaviors/            cách di chuyển ngoài đồng cỏ của từng con
 src/config/teachable.ts   link model, để trống lúc đầu
 src/gesture/              types, engine, keyboardSource, teachableSource, index
 src/scenes/               Boot, SpriteLab, Meadow, Encounter, Home, Credits
 src/ui/                   thanh điểm, chân dung, khung webcam
-src/state/save.ts         lưu tiến trình
+src/state/save.ts         lưu tiến trình (saveData.ts: phiên bản và chuyển save cũ)
 ```
 
 ### Hai file cần giữ nguyên
@@ -250,6 +279,8 @@ export class GestureEngine {
 Chế độ `throw` chỉ bật sau khi bấm "Lấy bóng". Nhờ vậy, nắm tay lúc làm quen là cụng tay, còn nắm tay lúc ném là cầm bóng.
 
 ## 5. Các bước vibe code
+
+> Đây là các prompt của bản đầu (7 con, canvas 480×270). Các bước nâng cấp nằm ở mục 5 của `docs/UPGRADE.md`.
 
 Làm lần lượt 9 bước, mỗi bước một prompt. Chỉ sang bước sau khi phần **Kiểm tra** đạt, rồi commit. Prompt dùng được với Claude Code, Cursor hoặc công cụ tương tự.
 
