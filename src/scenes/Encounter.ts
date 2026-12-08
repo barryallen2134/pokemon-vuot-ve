@@ -94,7 +94,7 @@ export class EncounterScene extends Phaser.Scene {
     this.setState('petting');
 
     void ensureGestureInput();
-    setGesturePanelVisible(true);
+    setGesturePanelVisible(true, 'dock');
     engine.setMode('pet');
     engine.onPet = (label) => this.onPet(label);
     engine.onThrow = () => this.onThrow();

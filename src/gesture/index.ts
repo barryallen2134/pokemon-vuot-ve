@@ -6,6 +6,7 @@ import type { GestureSource, Prediction } from './types';
 import { TEACHABLE } from '../config/teachable';
 import { toast } from '../ui/dom';
 import { relayout } from '../ui/stage';
+import { ENCOUNTER_UI } from '../config/encounterLayout';
 
 export const engine = new GestureEngine();
 
@@ -79,11 +80,24 @@ function updatePanel(p: Prediction) {
   }
 }
 
-/** Hiện hoặc ẩn khung động tác. Canvas chừa chỗ cho khung chỉ khi khung đang hiện. */
-export function setGesturePanelVisible(visible: boolean) {
+/**
+ * Hiện hoặc ẩn khung động tác.
+ * - 'side': khung nằm cạnh canvas, canvas chừa chỗ cho khung (Ở nhà, phòng thử sprite).
+ * - 'dock': khung nằm trong canvas ở ô ENCOUNTER_UI.gesture, phóng cùng canvas (Làm quen).
+ */
+export function setGesturePanelVisible(visible: boolean, placement: 'side' | 'dock' = 'side') {
   const panel = document.getElementById('gesture-panel');
-  if (!panel || panel.classList.contains('show') === visible) return;
+  if (!panel) return;
+  if (panel.classList.contains('show') === visible && panel.dataset.placement === placement) return;
   panel.classList.toggle('show', visible);
+  panel.dataset.placement = placement;
+  if (placement === 'dock') {
+    const g = ENCOUNTER_UI.gesture;
+    panel.style.setProperty('--gx', `${g.x}px`);
+    panel.style.setProperty('--gy', `${g.y}px`);
+    panel.style.setProperty('--gw', `${g.w}px`);
+    panel.style.setProperty('--gh', `${g.h}px`);
+  }
   relayout();
 }
 

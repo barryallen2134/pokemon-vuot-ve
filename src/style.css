@@ -414,3 +414,44 @@ table.guide td {
   vertical-align: middle;
 }
 #ui a { pointer-events: auto; }
+
+/* ---------- Màn Làm quen ---------- */
+.enc { position: absolute; left: var(--x); top: var(--y); width: var(--w); height: var(--h); }
+.enc-status { display: flex; flex-direction: column; gap: 10px; padding: 8px 14px; }
+.enc-status .top { display: flex; align-items: center; justify-content: space-between; }
+.enc-status .name { font-size: 30px; color: var(--p-ui-border); white-space: nowrap; }
+.enc-status .balls { display: flex; gap: 4px; }
+.enc-status .trait { font-size: 20px; white-space: nowrap; }
+.enc-status .bar .goal { position: absolute; top: -5px; width: 24px; height: 24px; margin-left: -12px; }
+.enc-menu { display: flex; justify-content: flex-end; gap: 8px; }
+.enc-portrait { padding: 0; overflow: hidden; }
+.enc-portrait .portrait { border: 0; }
+.enc-message { display: flex; align-items: center; gap: 14px; padding: 8px 14px; }
+.enc-message .text { flex: 1; min-width: 0; font-size: 22px; line-height: 1.1; }
+.enc-message .text b { display: block; font-weight: normal; font-size: 26px; color: var(--p-ui-border); margin-bottom: 4px; }
+.enc-message .actions { display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
+/* Kết quả: khung động tác đã ẩn nên khung lời dẫn rộng ra, nút nằm ngang */
+.enc-message.wide { width: 758px; }
+.enc-message.wide .actions { flex-direction: row; gap: 10px; }
+
+/* Khung động tác nằm trong canvas, phóng cùng tỉ lệ với canvas */
+body.dock-panel #gesture-panel {
+  left: calc(var(--gx) * var(--z)); /* --gx, --gy, --gw, --gh lấy từ ENCOUNTER_UI.gesture */
+  top: calc(var(--gy) * var(--z));
+  right: auto;
+  bottom: auto;
+  width: var(--gw);
+  height: var(--gh);
+  transform: scale(var(--z));
+  transform-origin: 0 0;
+}
+body.dock-panel .gp-head, body.dock-panel .gp-bar { display: none; }
+body.dock-panel #webcam-slot, body.dock-panel #gesture-panel.collapsed #webcam-slot { display: flex; height: 142px; }
+body.dock-panel #webcam-slot > canvas, body.dock-panel #webcam-slot > video { object-fit: contain; }
+body.dock-panel .kb-btn { font-size: 20px; padding: 4px 2px 2px; }
+
+/* Làm mờ động tác không dùng ở bước hiện tại */
+#gesture-panel[data-mode='pet'] .kb-btn[data-label='xoe_tay'],
+#gesture-panel[data-mode='throw'] .kb-btn:not([data-label='cung_tay'], [data-label='xoe_tay']) { opacity: 0.35; }
+#gesture-panel[data-mode='throw'] .kb-btn[data-label='cung_tay'],
+#gesture-panel[data-mode='throw'] .kb-btn[data-label='xoe_tay'] { background: var(--p-ui-primary); }

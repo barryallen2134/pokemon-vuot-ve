@@ -10,13 +10,18 @@ const BELOW_PANEL = 280;
 
 export interface StageLayout {
   zoom: number;
-  /** none: khung động tác đang ẩn, canvas chiếm trọn cửa sổ. */
-  mode: 'none' | 'side' | 'below' | 'overlay';
+  /**
+   * none: khung động tác đang ẩn, canvas chiếm trọn cửa sổ.
+   * dock: khung nằm trong canvas (màn Làm quen), canvas cũng chiếm trọn cửa sổ.
+   */
+  mode: 'none' | 'side' | 'dock' | 'below' | 'overlay';
 }
 
-/** Khung động tác có đang hiện không (chỉ ở Làm quen, Ở nhà, phòng thử sprite). */
-function panelShown(): boolean {
-  return document.getElementById('gesture-panel')?.classList.contains('show') ?? false;
+/** Khung động tác đang ẩn, nằm cạnh canvas hay nằm trong canvas. */
+function panelState(): 'hidden' | 'side' | 'dock' {
+  const panel = document.getElementById('gesture-panel');
+  if (!panel?.classList.contains('show')) return 'hidden';
+  return panel.dataset.placement === 'dock' ? 'dock' : 'side';
 }
 
 /**
@@ -27,11 +32,16 @@ function panelShown(): boolean {
  * Chỉ khi cửa sổ quá nhỏ mới đặt dưới canvas hoặc đè lên góc.
  * Màn nào không có khung động tác thì không chừa chỗ: canvas to hết cỡ, nằm giữa cửa sổ.
  */
-export function computeLayout(panel = panelShown()): StageLayout {
+export function computeLayout(panel = panelState()): StageLayout {
   const w = window.innerWidth;
   const h = window.innerHeight;
   const fit = Math.min(w / GAME_W, h / GAME_H);
-  if (!panel) return { zoom: fit, mode: 'none' };
+  if (panel === 'hidden') return { zoom: fit, mode: 'none' };
+  if (panel === 'dock') {
+    // Cửa sổ dọc còn dư chỗ phía dưới thì đặt khung dưới canvas cho to, không che cảnh
+    if (h - GAME_H * fit >= BELOW_PANEL) return { zoom: fit, mode: 'below' };
+    return { zoom: fit, mode: 'dock' };
+  }
   if (w - GAME_W * fit >= SIDE_PANEL) return { zoom: fit, mode: 'side' };
   const side = Math.min((w - SIDE_PANEL) / GAME_W, h / GAME_H);
   if (side >= Math.min(1, fit) || side >= fit * 0.9) return { zoom: side, mode: 'side' };
@@ -45,6 +55,7 @@ export function applyLayoutCss({ zoom, mode }: StageLayout) {
   root.setProperty('--z', String(zoom));
   document.body.classList.toggle('side-panel', mode === 'side');
   document.body.classList.toggle('below-panel', mode === 'below');
+  document.body.classList.toggle('dock-panel', mode === 'dock');
   // Khi đè lên canvas, thu nhỏ khung động tác theo cỡ canvas để không che quá nhiều
   const scale = mode === 'overlay' ? Math.min(1, Math.max(0.6, zoom / 1.3)) : 1;
   root.setProperty('--gp-scale', String(scale));
