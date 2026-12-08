@@ -3,7 +3,7 @@ import { CREDITS_KEY } from '../sprites/pmd';
 import { h, mountUI } from '../ui/dom';
 import { portrait } from '../ui/hud';
 import { isPokemonId } from '../config/pokemon';
-import { ART_SCALE } from '../sprites/backdrops';
+import { MAX_OFFSET, addMeadowBackdrop } from '../sprites/meadowBackdrop';
 
 interface Artist {
   name: string;
@@ -40,7 +40,7 @@ export class CreditsScene extends Phaser.Scene {
 
   create() {
     this.input.enabled = true;
-    this.add.image(0, 0, 'bg:meadow').setOrigin(0).setScale(ART_SCALE).setDepth(-100);
+    addMeadowBackdrop(this).setOffset(MAX_OFFSET * 0.25);
     this.cameras.main.fadeIn(200);
 
     const data = this.cache.json.get(CREDITS_KEY) as CreditsFile | undefined;

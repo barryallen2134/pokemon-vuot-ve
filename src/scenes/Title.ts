@@ -1,10 +1,11 @@
 import Phaser from 'phaser';
 import { Actor } from '../sprites/actor';
-import { ART_SCALE } from '../sprites/backdrops';
-import { SCALE } from '../config/view';
+import { MAX_OFFSET, addMeadowBackdrop, type MeadowBackdrop } from '../sprites/meadowBackdrop';
+import { VIEW, depthScale } from '../config/view';
 import { DIR } from '../sprites/pmd';
+import { prefersReducedMotion } from '../ui/motion';
 import { params } from '../state/params';
-import { POKEMON } from '../config/pokemon';
+import { POKEMON, POKEMON_IDS } from '../config/pokemon';
 import { save } from '../state/save';
 import { confirmDialog, h, mountUI, toast, uiRoot } from '../ui/dom';
 import { icon, muteButton } from '../ui/hud';
@@ -19,9 +20,24 @@ const GESTURES: [key: string, name: string, pose: string, label: string][] = [
   ['6', 'Thả bóng', 'Lòng bàn tay hướng vào camera, ngón chỉ lên', 'xoe_tay'],
 ];
 
+/** Pokémon đi ngang qua màn mở đầu (x tính theo thế giới đồng cỏ). */
+interface Walker {
+  actor: Actor;
+  worldX: number;
+  dir: 1 | -1;
+}
+
+const WALK_SPEED = 44;
+const WALK_LANES = [452, 476, 498];
+/** Nền tự cuộn qua lại hết bề rộng đồng cỏ trong khoảng này (ms). */
+const SCROLL_MS = 60_000;
+
 /** Màn mở đầu: Bắt đầu, Hướng dẫn động tác, Credits. */
 export class TitleScene extends Phaser.Scene {
-  private actors: Actor[] = [];
+  private walkers: Walker[] = [];
+  private backdrop!: MeadowBackdrop;
+  private offset = { x: 0 };
+  private nextId = 0;
 
   constructor() {
     super('Title');
@@ -29,19 +45,17 @@ export class TitleScene extends Phaser.Scene {
 
   create() {
     this.input.enabled = true;
-    this.add.image(0, 0, 'bg:meadow').setOrigin(0).setScale(ART_SCALE).setDepth(-100);
+    this.backdrop = addMeadowBackdrop(this);
+    this.offset = { x: MAX_OFFSET * 0.25 };
+    this.backdrop.setOffset(this.offset.x);
+    if (!prefersReducedMotion()) {
+      this.tweens.add({ targets: this.offset, x: MAX_OFFSET * 0.75, duration: SCROLL_MS / 2, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    }
     this.cameras.main.fadeIn(300);
 
-    this.actors = [
-      new Actor(this, 'eevee', 150, 470, SCALE.homeRoom),
-      new Actor(this, 'pikachu', 790, 462, SCALE.homeRoom),
-      new Actor(this, 'charmander', 870, 510, SCALE.homeRoom),
-      new Actor(this, 'jigglypuff', 80, 520, SCALE.homeRoom),
-    ];
-    this.actors[0].idle(DIR.downRight);
-    this.actors[1].play('Nod', DIR.downLeft);
-    this.actors[2].idle(DIR.left);
-    this.actors[3].play('Hop', DIR.down);
+    this.walkers = [];
+    this.nextId = Math.floor(Math.random() * POKEMON_IDS.length);
+    WALK_LANES.forEach((y, i) => this.spawnWalker(y, i % 2 ? -1 : 1, 120 + i * 300));
 
     const caught = save.caughtCount();
     const buttons = h('div', { class: 'col', style: { gap: '10px', alignItems: 'stretch', width: '300px' } },
@@ -58,22 +72,47 @@ export class TitleScene extends Phaser.Scene {
 
     mountUI(
       this,
-      h('div', { class: 'layer col', style: { alignItems: 'center', paddingTop: '60px', gap: '12px' } },
-        h('h1', { style: { fontSize: '60px', color: 'var(--p-ui-border)', textShadow: '2px 2px 0 var(--p-cloud), 4px 4px 0 var(--p-ui-primary)' } }, 'Pokémon: Làm Quen & Vuốt Ve'),
-        h('p', { style: { margin: '0 0 16px', fontSize: '24px' } }, `Gặp ${POKEMON.length} Pokémon hoang dã, làm quen bằng động tác tay, ném bóng rồi đưa về nhà vuốt ve.`),
+      h('div', { class: 'layer col', style: { alignItems: 'center', paddingTop: '36px', gap: '12px' } },
+        h('h1', { class: 'title-logo' }, 'Pokémon: Làm Quen & Vuốt Ve'),
+        h('p', { class: 'panel', style: { margin: '0 0 12px', fontSize: '24px', padding: '6px 14px 4px' } }, `Gặp ${POKEMON.length} Pokémon hoang dã, làm quen bằng động tác tay, ném bóng rồi đưa về nhà vuốt ve.`),
         buttons),
     );
     mountUI(this, h('div', { class: 'abs', style: { right: '12px', top: '12px' } }, muteButton()));
     mountUI(
       this,
-      h('div', { class: 'abs muted center-text', style: { left: '0', right: '0', bottom: '8px', fontSize: '18px' } },
-        'Đồ án học tập phi thương mại. Pokémon thuộc Nintendo, Creatures, GAME FREAK.'),
+      h('div', { class: 'abs center-text', style: { left: '0', right: '0', bottom: '6px' } },
+        h('span', { class: 'panel', style: { fontSize: '18px', padding: '2px 10px 0' } }, 'Đồ án học tập phi thương mại. Pokémon thuộc Nintendo, Creatures, GAME FREAK.')),
     );
 
     this.events.once('shutdown', () => {
-      for (const a of this.actors) a.destroy();
-      this.actors = [];
+      for (const w of this.walkers) w.actor.destroy();
+      this.walkers = [];
     });
+  }
+
+  /** Một Pokémon bước vào từ mép trái hoặc phải, đi ngang qua rồi biến mất ở mép kia. */
+  private spawnWalker(y: number, dir: 1 | -1, screenX?: number) {
+    const id = POKEMON_IDS[this.nextId++ % POKEMON_IDS.length];
+    const x = screenX ?? (dir === 1 ? -80 : VIEW.width + 80);
+    const actor = new Actor(this, id, x, y, depthScale(y));
+    actor.play('Walk', dir === 1 ? DIR.right : DIR.left);
+    this.walkers.push({ actor, worldX: x + this.offset.x, dir });
+  }
+
+  update(_time: number, delta: number) {
+    this.backdrop.setOffset(this.offset.x);
+    this.backdrop.update(delta);
+    for (const w of [...this.walkers]) {
+      w.worldX += (w.dir * WALK_SPEED * delta) / 1000;
+      const sx = w.worldX - this.offset.x;
+      w.actor.setPos(sx, w.actor.y);
+      if ((w.dir === 1 && sx > VIEW.width + 100) || (w.dir === -1 && sx < -100)) {
+        const y = w.actor.y;
+        w.actor.destroy();
+        this.walkers = this.walkers.filter((o) => o !== w);
+        this.spawnWalker(y, w.dir === 1 ? -1 : 1);
+      }
+    }
   }
 
   private async resetSave() {
