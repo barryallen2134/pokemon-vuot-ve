@@ -5,6 +5,7 @@ import { KeyboardSource } from './keyboardSource';
 import type { GestureSource, Prediction } from './types';
 import { TEACHABLE } from '../config/teachable';
 import { toast } from '../ui/dom';
+import { relayout } from '../ui/stage';
 
 export const engine = new GestureEngine();
 
@@ -78,8 +79,17 @@ function updatePanel(p: Prediction) {
   }
 }
 
+/** Hiện hoặc ẩn khung động tác. Canvas chừa chỗ cho khung chỉ khi khung đang hiện. */
 export function setGesturePanelVisible(visible: boolean) {
-  document.getElementById('gesture-panel')?.classList.toggle('show', visible);
+  const panel = document.getElementById('gesture-panel');
+  if (!panel || panel.classList.contains('show') === visible) return;
+  panel.classList.toggle('show', visible);
+  relayout();
+}
+
+/** Tạm che khung khi có hộp thoại lớn (Album) mà không đổi bố cục canvas. */
+export function setGesturePanelCovered(covered: boolean) {
+  document.getElementById('gesture-panel')?.classList.toggle('covered', covered);
 }
 
 /** Nút thu gọn khung webcam (giữ lại dòng nhãn). */

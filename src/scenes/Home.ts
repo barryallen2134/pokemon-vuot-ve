@@ -3,7 +3,7 @@ import { BALANCE } from '../config/balance';
 import { POKEMON, POKEMON_IDS, expressionFor, getPokemon, type PokemonId } from '../config/pokemon';
 import { FURNITURE, ROOM_LAYOUT as R, onFurniture, onRug, rugCenter } from '../config/roomLayout';
 import { SCALE } from '../config/view';
-import { engine, ensureGestureInput, setGesturePanelVisible } from '../gesture';
+import { engine, ensureGestureInput, setGesturePanelCovered, setGesturePanelVisible } from '../gesture';
 import type { GestureLabel } from '../gesture/types';
 import { applyFriendship, friendshipDelta, reactionTo } from '../logic/rules';
 import { Actor, pickNearest } from '../sprites/actor';
@@ -256,7 +256,7 @@ export class HomeScene extends Phaser.Scene {
     if (this.albumEl) return;
     sfx.click();
     // Khung Động tác nằm ngoài lớp #ui và vẽ đè lên trên, nên ẩn đi khi mở Album
-    setGesturePanelVisible(false);
+    setGesturePanelCovered(true);
     this.albumEl = mountUI(this, h('div', { class: 'modal-backdrop' }));
     this.albumEl.addEventListener('pointerdown', (e) => {
       if (e.target === this.albumEl) this.closeAlbum();
@@ -268,7 +268,7 @@ export class HomeScene extends Phaser.Scene {
     if (!this.albumEl) return;
     this.albumEl.remove();
     this.albumEl = null;
-    setGesturePanelVisible(true);
+    setGesturePanelCovered(false);
   }
 
   private renderAlbum(swapFor?: PokemonId) {

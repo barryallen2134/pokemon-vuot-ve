@@ -1,7 +1,7 @@
 import '@fontsource/vt323';
 import './style.css';
 import Phaser from 'phaser';
-import { GAME_W, GAME_H, computeLayout, applyLayoutCss } from './ui/stage';
+import { GAME_W, GAME_H, onLayoutChange, relayout } from './ui/stage';
 import { initGesturePanel } from './gesture';
 import { applyPaletteCss } from './ui/theme';
 import { PALETTE } from './config/palette';
@@ -15,7 +15,7 @@ import { HomeScene } from './scenes/Home';
 import { CreditsScene } from './scenes/Credits';
 
 applyPaletteCss();
-applyLayoutCss(computeLayout());
+relayout();
 initGesturePanel();
 
 const game = new Phaser.Game({
@@ -33,12 +33,12 @@ const game = new Phaser.Game({
   scene: [BootScene, TitleScene, MeadowScene, EncounterScene, HomeScene, CreditsScene, SpriteLabScene],
 });
 
-window.addEventListener('resize', () => {
-  applyLayoutCss(computeLayout());
+onLayoutChange(() => {
   game.scale.refresh();
   // Kích thước #stage mới chỉ có sau khi trình duyệt dàn trang lại: đo lại ở khung hình sau
   requestAnimationFrame(() => game.scale.refresh());
 });
+window.addEventListener('resize', relayout);
 
 // Tiếng "tách" nhỏ khi bấm nút giao diện
 document.getElementById('ui')?.addEventListener('click', (e) => {

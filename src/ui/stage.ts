@@ -10,7 +10,13 @@ const BELOW_PANEL = 280;
 
 export interface StageLayout {
   zoom: number;
-  mode: 'side' | 'below' | 'overlay';
+  /** none: khung động tác đang ẩn, canvas chiếm trọn cửa sổ. */
+  mode: 'none' | 'side' | 'below' | 'overlay';
+}
+
+/** Khung động tác có đang hiện không (chỉ ở Làm quen, Ở nhà, phòng thử sprite). */
+function panelShown(): boolean {
+  return document.getElementById('gesture-panel')?.classList.contains('show') ?? false;
 }
 
 /**
@@ -19,11 +25,13 @@ export interface StageLayout {
  * Khung động tác ưu tiên đặt bên phải canvas để không che Pokémon: chịu thu canvas lại
  * miễn là canvas vẫn rộng ít nhất 960 px (ví dụ màn 1366×768 thì canvas còn khoảng 1,17 lần).
  * Chỉ khi cửa sổ quá nhỏ mới đặt dưới canvas hoặc đè lên góc.
+ * Màn nào không có khung động tác thì không chừa chỗ: canvas to hết cỡ, nằm giữa cửa sổ.
  */
-export function computeLayout(): StageLayout {
+export function computeLayout(panel = panelShown()): StageLayout {
   const w = window.innerWidth;
   const h = window.innerHeight;
   const fit = Math.min(w / GAME_W, h / GAME_H);
+  if (!panel) return { zoom: fit, mode: 'none' };
   if (w - GAME_W * fit >= SIDE_PANEL) return { zoom: fit, mode: 'side' };
   const side = Math.min((w - SIDE_PANEL) / GAME_W, h / GAME_H);
   if (side >= Math.min(1, fit) || side >= fit * 0.9) return { zoom: side, mode: 'side' };
@@ -40,4 +48,17 @@ export function applyLayoutCss({ zoom, mode }: StageLayout) {
   // Khi đè lên canvas, thu nhỏ khung động tác theo cỡ canvas để không che quá nhiều
   const scale = mode === 'overlay' ? Math.min(1, Math.max(0.6, zoom / 1.3)) : 1;
   root.setProperty('--gp-scale', String(scale));
+}
+
+let afterLayout: () => void = () => {};
+
+/** main.ts đăng ký việc cần làm sau khi đổi bố cục (báo Phaser đo lại canvas). */
+export function onLayoutChange(fn: () => void) {
+  afterLayout = fn;
+}
+
+/** Tính lại bố cục theo cửa sổ và việc khung động tác đang hiện hay ẩn. */
+export function relayout() {
+  applyLayoutCss(computeLayout());
+  afterLayout();
 }

@@ -316,6 +316,7 @@ a:focus-visible, .kb-btn:focus-visible, .gp-toggle:focus-visible, button:focus-v
 body.side-panel #gesture-panel { transform-origin: 0 100%; }
 body.below-panel #gesture-panel { transform-origin: 100% 0; }
 #gesture-panel.show { display: block; }
+#gesture-panel.covered { display: none; }
 #gesture-panel.collapsed #webcam-slot { display: none; }
 
 #webcam-slot {
