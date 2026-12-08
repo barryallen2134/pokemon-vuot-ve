@@ -3,9 +3,10 @@ import { BALANCE } from '../config/balance';
 import { MEADOW_LAYOUT as L, inPond, onBlock, type Point } from '../config/meadowLayout';
 import { DIFFICULTY_NAMES, POKEMON, type PokemonId } from '../config/pokemon';
 import { VIEW, WORLD, depthScale } from '../config/view';
+import { SHADOW_ALPHA } from '../config/palette';
 import { BEHAVIORS, wander, type Behavior, type MeadowWorld, type Wild } from '../behaviors';
 import { Actor, pickNearest } from '../sprites/actor';
-import { WORLD_PIXEL } from '../sprites/backdrops';
+import { BUSH_BASE, BUSH_H, FRONT_GRASS_H, GROUND_TOP, TREE_BASE, TREE_H, WORLD_PIXEL } from '../sprites/meadowArt';
 import { iconKey } from '../sprites/pixelArt';
 import { DIR } from '../sprites/pmd';
 import { isAway, meadowView, secondsUntilBack } from '../state/runtime';
@@ -40,6 +41,7 @@ export class MeadowScene extends Phaser.Scene {
   private cursors?: Phaser.Types.Input.Keyboard.CursorKeys;
   private lastEdge = '';
   private lastAwayText = '';
+  private clouds?: Phaser.GameObjects.TileSprite;
 
   constructor() {
     super('Meadow');
@@ -89,13 +91,44 @@ export class MeadowScene extends Phaser.Scene {
   // Dựng cảnh
   // ---------------------------------------------------------------------------
 
+  /** Các lớp nền xa gần (docs/UPGRADE.md mục 4): lớp xa trôi chậm, lớp gần trôi nhanh. */
   private buildWorld() {
-    this.add.image(0, 0, 'bg:meadowWorld').setOrigin(0).setScale(WORLD_PIXEL).setDepth(-100);
+    const G = WORLD_PIXEL;
+    const pf = L.parallax;
+    const layer = (key: string, y: number, s: number, depth: number) =>
+      this.add.image(0, y, key).setOrigin(0).setScale(G).setScrollFactor(s, 0).setDepth(depth);
+    layer('meadow:sky', 0, pf.sky, -140);
+    const cloudTex = this.textures.get('meadow:clouds').getSourceImage();
+    this.clouds = this.add
+      .tileSprite(0, 8, cloudTex.width, cloudTex.height, 'meadow:clouds')
+      .setOrigin(0).setScale(G).setScrollFactor(pf.clouds, 0).setDepth(-135);
+    layer('meadow:mountains', 0, pf.mountains, -130);
+    layer('meadow:hills', 0, pf.hills, -120);
+    layer('meadow:ground', GROUND_TOP, pf.ground, -100);
+    // Cỏ sát màn hình: trên cùng, chỉ trang trí, không nhận chuột
+    layer('meadow:front', VIEW.height - FRONT_GRASS_H, pf.front, 10000);
+
+    // Cây và bụi: to nhỏ theo xa gần, che nhau theo groundY, bóng đổ về phải dưới
+    const dropShadow = (x: number, y: number, s: number, w: number) =>
+      this.add.image(x + 4 * s, y + s, 'obj:shadow').setDisplaySize(w * s, 6 * s).setAlpha(SHADOW_ALPHA).setDepth(-50);
     for (const t of L.trees) {
-      this.add.image(t.x, t.y, `obj:tree${t.v}`).setOrigin(0.5, 47 / 50).setScale(depthScale(t.y)).setDepth(t.y);
+      const s = depthScale(t.y);
+      dropShadow(t.x, t.y, s, 26);
+      this.add.image(t.x, t.y, `obj:tree${t.v}`).setOrigin(0.5, TREE_BASE / TREE_H).setScale(s).setDepth(t.y);
     }
     for (const b of L.bushes) {
-      this.add.image(b.x, b.y, 'obj:bush').setOrigin(0.5, 17 / 20).setScale(depthScale(b.y)).setDepth(b.y);
+      const s = depthScale(b.y);
+      dropShadow(b.x, b.y, s, 26);
+      this.add.image(b.x, b.y, 'obj:bush').setOrigin(0.5, BUSH_BASE / BUSH_H).setScale(s).setDepth(b.y);
+    }
+    // Vệt sáng nhấp nháy chậm trên mặt ao
+    const p = L.pond;
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + 0.4;
+      const gx = Math.round((p.x + Math.cos(a) * p.rx * 0.55) / G) * G;
+      const gy = Math.round((p.y + 8 + Math.sin(a) * p.ry * 0.45) / G) * G;
+      const glint = this.add.image(gx, gy, 'fx:glint').setScale(G).setDepth(-90).setAlpha(0);
+      this.tweens.add({ targets: glint, alpha: 0.9, duration: 1800 + i * 260, yoyo: true, repeat: -1, delay: i * 700, ease: 'Sine.easeInOut' });
     }
     // Điểm lấp lánh của Meowth
     for (const [i, s] of L.sparkles.entries()) {
@@ -200,6 +233,8 @@ export class MeadowScene extends Phaser.Scene {
       }
     }
     this.renderAway();
+
+    if (this.clouds) this.clouds.tilePositionX += (L.cloudDriftPx * delta) / 1000 / WORLD_PIXEL;
 
     // Phím mũi tên cuộn camera
     if (!this.locked && this.cursors) {

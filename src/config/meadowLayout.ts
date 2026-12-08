@@ -19,6 +19,11 @@ export interface Block {
 export const MEADOW_LAYOUT = {
   seed: 20261208,
 
+  /** Tốc độ cuộn của từng lớp so với camera (docs/UPGRADE.md mục 4). */
+  parallax: { sky: 0, clouds: 0.1, mountains: 0.25, hills: 0.5, ground: 1, front: 1.2 },
+  /** Mây tự trôi sang trái, px mỗi giây. */
+  cloudDriftPx: 6,
+
   /** Đường mòn uốn lượn chạy ngang cả đồng cỏ. */
   pathY: (x: number) => 372 + 46 * Math.sin(x / 290 + 0.4),
   pathHalf: 22,
@@ -30,7 +35,8 @@ export const MEADOW_LAYOUT = {
   trees: [
     { x: 60, y: 240, v: 0 }, { x: 420, y: 232, v: 1 }, { x: 900, y: 226, v: 0 }, { x: 1150, y: 244, v: 1 },
     { x: 660, y: 380, v: 1 },
-    { x: 300, y: 522, v: 0 }, { x: 1250, y: 518, v: 1 }, { x: 1780, y: 526, v: 0 },
+    // Hàng cây sát màn hình: đặt ở hai mép và giữa, tránh chỗ quen của các con
+    { x: -10, y: 524, v: 0 }, { x: 1000, y: 522, v: 1 }, { x: 1930, y: 526, v: 0 },
   ],
   /** Cây Mimikyu đứng dưới tán. */
   mimikyuTree: 4,
@@ -45,8 +51,8 @@ export const MEADOW_LAYOUT = {
   /** Bậc đất: Pokémon không đi qua. */
   blocks: [
     { x0: 1640, x1: 1910, y0: 236, y1: 262, face: 20 },
-    { x0: 20, x1: 200, y0: 468, y1: 500, face: 24 },
-    { x0: 720, x1: 880, y0: 476, y1: 500, face: 16 },
+    { x0: 940, x1: 1090, y0: 236, y1: 254, face: 16 },
+    { x0: 720, x1: 880, y0: 440, y1: 466, face: 20 },
   ] as Block[],
 
   /** Chỗ nắng cho Bulbasaur. */
@@ -56,7 +62,7 @@ export const MEADOW_LAYOUT = {
 
   /** 5 điểm lấp lánh cho Meowth. */
   sparkles: [
-    { x: 1500, y: 430 }, { x: 1600, y: 486 }, { x: 1700, y: 380 }, { x: 1820, y: 470 }, { x: 1860, y: 330 },
+    { x: 1500, y: 430 }, { x: 1600, y: 486 }, { x: 1700, y: 380 }, { x: 1820, y: 470 }, { x: 1760, y: 340 },
   ] as Point[],
 
   /** Charmander đi tuần giữa hai điểm. */
@@ -67,14 +73,14 @@ export const MEADOW_LAYOUT = {
 
   /** Chỗ xuất hiện lúc vào màn: rải đều trên chiều rộng, cách nhau ít nhất 120 px. */
   spawn: {
-    jigglypuff: { x: 100, y: 330 },
+    jigglypuff: { x: 150, y: 330 },
     eevee: { x: 240, y: 280 },
     bulbasaur: { x: 380, y: 400 },
     charmander: { x: 520, y: 262 },
     mimikyu: { x: 700, y: 394 },
     snorlax: { x: 820, y: 0 }, // y tính theo đường mòn
     piplup: { x: 960, y: 300 },
-    psyduck: { x: 1090, y: 450 },
+    psyduck: { x: 1160, y: 456 },
     pikachu: { x: 1200, y: 420 },
     squirtle: { x: 1330, y: 400 },
     mew: { x: 1560, y: 300 },

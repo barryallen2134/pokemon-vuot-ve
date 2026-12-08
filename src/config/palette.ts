@@ -11,6 +11,9 @@ export const PALETTE = {
   // Xa
   mountain: '#B5DDF0',
   hill: '#A6E3B0',
+  // Sườn khuất nắng của núi và đồi (đậm hơn một bậc)
+  mountainShade: '#9CCBE3',
+  hillShade: '#8ED39C',
   // Cỏ
   grassLight: '#B4EC82',
   grass: '#93DB6B',

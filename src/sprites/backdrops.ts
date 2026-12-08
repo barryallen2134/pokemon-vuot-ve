@@ -2,8 +2,6 @@
 // Dùng seed cố định để bản đồ không đổi mỗi lần tải. Màu chỉ lấy từ src/config/palette.ts.
 import type Phaser from 'phaser';
 import { PALETTE as P, SHADOW_ALPHA } from '../config/palette';
-import { MEADOW_LAYOUT as L, inPond } from '../config/meadowLayout';
-import { VIEW, WORLD } from '../config/view';
 /** Nền vẽ ở cỡ 480×270 rồi phóng ART_SCALE lần khi hiện lên canvas 960×540. */
 export const ART_SCALE = 2;
 const W = 480;
@@ -19,21 +17,21 @@ export function mulberry32(seed: number): () => number {
   };
 }
 
-type Ctx = CanvasRenderingContext2D;
+export type Ctx = CanvasRenderingContext2D;
 
-function makeCanvas(w: number, h: number): [HTMLCanvasElement, Ctx] {
+export function makeCanvas(w: number, h: number): [HTMLCanvasElement, Ctx] {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
   return [c, c.getContext('2d')!];
 }
 
-function rect(ctx: Ctx, x: number, y: number, w: number, h: number, color: string) {
+export function rect(ctx: Ctx, x: number, y: number, w: number, h: number, color: string) {
   ctx.fillStyle = color;
   ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
 }
 
-function ellipse(ctx: Ctx, cx: number, cy: number, rx: number, ry: number, color: string) {
+export function ellipse(ctx: Ctx, cx: number, cy: number, rx: number, ry: number, color: string) {
   ctx.fillStyle = color;
   for (let dy = -ry; dy <= ry; dy++) {
     const half = Math.round(rx * Math.sqrt(Math.max(0, 1 - (dy / (ry + 0.5)) ** 2)));
@@ -45,52 +43,14 @@ function ellipse(ctx: Ctx, cx: number, cy: number, rx: number, ry: number, color
 // Đồng cỏ
 // ---------------------------------------------------------------------------
 
-export interface Obstacle {
-  x: number;
-  y: number;
-  r: number;
-}
-
 const ART_MEADOW = {
   seed: 20261208,
   /** Đường mòn chạy ngang bản đồ. */
   pathY: (x: number) => 152 + 14 * Math.sin(x / 62 + 0.6),
   pathHalf: 9,
-  /** Gốc cây (tọa độ chân). */
-  trees: [
-    { x: 22, y: 62, v: 0 }, { x: 54, y: 48, v: 1 }, { x: 34, y: 98, v: 1 },
-    { x: 428, y: 56, v: 0 }, { x: 460, y: 80, v: 1 },
-    { x: 300, y: 66, v: 1 },
-    { x: 26, y: 252, v: 0 }, { x: 60, y: 266, v: 1 },
-    { x: 446, y: 254, v: 1 }, { x: 214, y: 262, v: 0 },
-  ],
-  /** Bụi cỏ (tâm đáy), Eevee nấp sau các bụi này. */
-  bushes: [
-    { x: 124, y: 96 }, { x: 352, y: 214 }, { x: 98, y: 206 }, { x: 372, y: 110 },
-  ],
-  bounds: { left: 12, right: W - 12, top: 40, bottom: H - 8 },
 };
 
 const K = ART_SCALE;
-const pt = <T extends { x: number; y: number }>(p: T): T => ({ ...p, x: p.x * K, y: p.y * K });
-const box = (b: { left: number; right: number; top: number; bottom: number }) =>
-  ({ left: b.left * K, right: b.right * K, top: b.top * K, bottom: b.bottom * K });
-
-/** Bố cục đồng cỏ theo tọa độ canvas 960×540 (y là chỗ chân chạm đất). */
-export const MEADOW = {
-  pathY: (x: number) => ART_MEADOW.pathY(x / K) * K,
-  pathHalf: ART_MEADOW.pathHalf * K,
-  trees: ART_MEADOW.trees.map(pt),
-  bushes: ART_MEADOW.bushes.map(pt),
-  bounds: box(ART_MEADOW.bounds),
-};
-
-export function meadowObstacles(): Obstacle[] {
-  return [
-    ...MEADOW.trees.map((t) => ({ x: t.x, y: t.y - 2 * K, r: 9 * K })),
-    ...MEADOW.bushes.map((b) => ({ x: b.x, y: b.y - 4 * K, r: 10 * K })),
-  ];
-}
 
 function drawGrass(ctx: Ctx, rand: () => number, w: number, h: number, scale = 1) {
   rect(ctx, 0, 0, w, h, P.grass);
@@ -157,45 +117,6 @@ function drawMeadow(): HTMLCanvasElement {
   return c;
 }
 
-function drawTree(variant: number): HTMLCanvasElement {
-  const [c, ctx] = makeCanvas(40, 50);
-  const dark = variant ? P.treeDark : P.treeDark;
-  const mid = variant ? P.treeDark : P.tree;
-  const light = variant ? P.treeLight : P.treeLight;
-  ctx.globalAlpha = SHADOW_ALPHA;
-  ellipse(ctx, 20, 47, 12, 3, P.shadow);
-  ctx.globalAlpha = 1;
-  rect(ctx, 17, 30, 7, 17, P.trunk);
-  rect(ctx, 21, 30, 3, 17, P.dirtEdge);
-  rect(ctx, 15, 45, 11, 2, P.dirtEdge);
-  ellipse(ctx, 20, 18, 18, 16, P.treeDark);
-  ellipse(ctx, 20, 18, 17, 15, dark);
-  ellipse(ctx, 19, 16, 15, 13, mid);
-  ellipse(ctx, 14, 11, 7, 5, light);
-  ellipse(ctx, 25, 9, 4, 3, light);
-  ellipse(ctx, 26, 25, 8, 4, dark);
-  rect(ctx, 11, 9, 2, 1, P.grassLight);
-  rect(ctx, 23, 7, 2, 1, P.grassLight);
-  return c;
-}
-
-function drawBush(): HTMLCanvasElement {
-  const [c, ctx] = makeCanvas(30, 20);
-  ctx.globalAlpha = SHADOW_ALPHA;
-  ellipse(ctx, 15, 17, 13, 2, P.shadow);
-  ctx.globalAlpha = 1;
-  ellipse(ctx, 15, 11, 14, 8, P.treeDark);
-  ellipse(ctx, 15, 11, 13, 7, P.treeDark);
-  ellipse(ctx, 10, 9, 6, 4, P.tree);
-  ellipse(ctx, 20, 8, 5, 4, P.tree);
-  ellipse(ctx, 9, 7, 3, 1, P.grassLight);
-  ellipse(ctx, 19, 6, 2, 1, P.grassLight);
-  rect(ctx, 6, 13, 1, 1, P.flowerPink);
-  rect(ctx, 22, 12, 1, 1, P.flowerPink);
-  rect(ctx, 15, 14, 1, 1, P.flowerPink);
-  return c;
-}
-
 // ---------------------------------------------------------------------------
 // Phòng ở nhà
 // ---------------------------------------------------------------------------
@@ -208,6 +129,8 @@ const ART_ROOM = {
   bounds: { left: 14, right: W - 14, top: 84, bottom: H - 8 },
 };
 
+const box = (b: { left: number; right: number; top: number; bottom: number }) =>
+  ({ left: b.left * K, right: b.right * K, top: b.top * K, bottom: b.bottom * K });
 const rectK = (r: { x: number; y: number; w: number; h: number }) => ({ x: r.x * K, y: r.y * K, w: r.w * K, h: r.h * K });
 
 /** Bố cục phòng theo tọa độ canvas 960×540. */
@@ -373,62 +296,12 @@ function drawShadow(): HTMLCanvasElement {
   return c;
 }
 
-// ---------------------------------------------------------------------------
-// Đồng cỏ rộng WORLD.width (tạm thời phẳng; Bước 5 thay bằng nhiều lớp)
-// ---------------------------------------------------------------------------
-
-/** Mỗi điểm ảnh nền đồng cỏ rộng 4 px trên canvas. */
-export const WORLD_PIXEL = 4;
-
-function drawMeadowWorld(): HTMLCanvasElement {
-  const K4 = WORLD_PIXEL;
-  const w = WORLD.width / K4;
-  const h = VIEW.height / K4;
-  const horizon = Math.round(WORLD.horizonY / K4);
-  const [c, ctx] = makeCanvas(w, h);
-  const rand = mulberry32(L.seed);
-  rect(ctx, 0, 0, w, horizon, P.skyTop);
-  rect(ctx, 0, Math.round(horizon * 0.6), w, horizon, P.skyHorizon);
-  rect(ctx, 0, horizon, w, h - horizon, P.grass);
-  for (let i = 0; i < 120; i++) {
-    ellipse(ctx, rand() * w, horizon + 4 + rand() * (h - horizon), 6 + rand() * 14, 2 + rand() * 4, rand() < 0.5 ? P.grassLight : P.grassDark);
-  }
-  // Đường mòn
-  for (let x = 0; x < w; x++) {
-    const cy = L.pathY(x * K4) / K4;
-    const half = L.pathHalf / K4;
-    rect(ctx, x, Math.round(cy - half), 1, Math.round(half * 2), P.path);
-    rect(ctx, x, Math.round(cy + half) - 1, 1, 1, P.pathEdge);
-  }
-  // Ao
-  const p = L.pond;
-  ellipse(ctx, p.x / K4, p.y / K4, p.rx / K4 + 1, p.ry / K4 + 1, P.dirtEdge);
-  ellipse(ctx, p.x / K4, p.y / K4, p.rx / K4, p.ry / K4, P.water);
-  // Bậc đất
-  for (const b of L.blocks) {
-    rect(ctx, b.x0 / K4, b.y0 / K4, (b.x1 - b.x0) / K4, (b.y1 - b.y0) / K4, P.grassLight);
-    rect(ctx, b.x0 / K4, b.y1 / K4, (b.x1 - b.x0) / K4, b.face / K4, P.dirtFront);
-  }
-  // Hoa
-  for (let i = 0; i < 90; i++) {
-    const x = Math.floor(rand() * w);
-    const y = horizon + 3 + Math.floor(rand() * (h - horizon - 3));
-    if (inPond(x * K4, y * K4, 12)) continue;
-    rect(ctx, x, y, 1, 1, [P.flowerPink, P.flowerYellow, P.flowerWhite][i % 3]);
-  }
-  return c;
-}
-
 export function registerBackdrops(textures: Phaser.Textures.TextureManager) {
   const add = (key: string, canvas: HTMLCanvasElement) => {
     if (!textures.exists(key)) textures.addCanvas(key, canvas);
   };
   add('bg:meadow', drawMeadow());
-  add('bg:meadowWorld', drawMeadowWorld());
   add('bg:room', drawRoom());
   add('bg:encounter', drawEncounter());
-  add('obj:tree0', drawTree(0));
-  add('obj:tree1', drawTree(1));
-  add('obj:bush', drawBush());
   add('obj:shadow', drawShadow());
 }
