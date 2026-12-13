@@ -6,18 +6,18 @@ import {
 } from './rules';
 
 const eevee = getPokemon('eevee'); // thích om_ma, ghét choc_ma, Dễ
-const snorlax = getPokemon('snorlax'); // thích xoa_dau, ghét cung_tay, Vừa
+const snorlax = getPokemon('snorlax'); // thích gai_cam, ghét cung_tay, Vừa
 const gengar = getPokemon('gengar'); // Khó
 
 describe('tin tưởng', () => {
   it('thích +20, bình thường +5, ghét −20', () => {
     expect(trustDelta(eevee, 'om_ma')).toBe(20);
-    expect(trustDelta(eevee, 'xoa_dau')).toBe(5);
+    expect(trustDelta(eevee, 'gai_cam')).toBe(5);
     expect(trustDelta(eevee, 'choc_ma')).toBe(-20);
   });
 
   it('Snorlax thích chỉ +12', () => {
-    expect(trustDelta(snorlax, 'xoa_dau')).toBe(12);
+    expect(trustDelta(snorlax, 'gai_cam')).toBe(12);
     expect(trustDelta(snorlax, 'cung_tay')).toBe(-20);
   });
 

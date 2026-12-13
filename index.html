@@ -16,12 +16,16 @@
           <button id="gp-toggle" class="gp-toggle" type="button">thu gọn</button>
         </div>
         <div id="gp-now" data-camera="off" data-state="none">
-          <button id="gp-cam" type="button" title="Phóng to camera" aria-label="Phóng to camera"></button>
+          <button id="gp-cam" type="button" title="Bật camera" aria-label="Bật camera">
+            <span id="gp-cam-video"></span>
+            <span id="gp-cam-label">Bật camera</span>
+          </button>
+          <button id="gp-cam-off" type="button" class="btn ghost">Tắt camera</button>
           <div class="gp-read">
             <div class="gp-caption">Đang nhận</div>
-            <div id="gp-name">Chưa có</div>
+            <div id="gp-name">Nghỉ</div>
             <div class="gp-bar"><div id="gp-conf"></div><div class="gp-mark"></div></div>
-            <div id="gp-from">Giữ phím 1–6 hoặc nút</div>
+            <div id="gp-from">Giữ phím 1–5 hoặc nút</div>
           </div>
         </div>
         <div id="gp-scores" hidden></div>

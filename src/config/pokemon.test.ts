@@ -22,8 +22,8 @@ describe('danh sách Pokémon', () => {
   it('mỗi con có đủ 5 biểu cảm với 5 chân dung khác nhau', () => {
     for (const p of POKEMON) {
       const portraits = PET_LABELS.map((l) => p.expressions[l][0]);
-      expect(portraits, p.name).toHaveLength(5);
-      expect(new Set(portraits).size, p.name).toBe(5);
+      expect(portraits, p.name).toHaveLength(4);
+      expect(new Set(portraits).size, p.name).toBe(4);
     }
   });
 
@@ -31,10 +31,10 @@ describe('danh sách Pokémon', () => {
     for (const p of POKEMON) expect(p.likes, p.name).not.toBe(p.hates);
   });
 
-  it('mỗi động tác có ít nhất 2 con thích và 2 con ghét', () => {
+  it('mỗi động tác có ít nhất 3 con thích và 3 con ghét', () => {
     for (const label of PET_LABELS) {
-      expect(POKEMON.filter((p) => p.likes === label).length, `thích ${label}`).toBeGreaterThanOrEqual(2);
-      expect(POKEMON.filter((p) => p.hates === label).length, `ghét ${label}`).toBeGreaterThanOrEqual(2);
+      expect(POKEMON.filter((p) => p.likes === label).length, `thích ${label}`).toBeGreaterThanOrEqual(3);
+      expect(POKEMON.filter((p) => p.hates === label).length, `ghét ${label}`).toBeGreaterThanOrEqual(3);
     }
   });
 });

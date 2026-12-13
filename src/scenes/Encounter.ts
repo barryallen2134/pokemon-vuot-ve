@@ -209,7 +209,7 @@ export class EncounterScene extends Phaser.Scene {
       this.showHandBall();
       msg = {
         title: 'Nắm tay rồi xòe tay',
-        text: 'Bàn phím: giữ 5, rồi nhanh tay giữ 6.',
+        text: 'Bàn phím: giữ 4, rồi nhanh tay giữ 5.',
         actions: [h('button', { class: 'btn ghost', onclick: () => this.backToPetting(), title: 'Phím Esc' }, 'Quay lại (Esc)')],
       };
       this.setLeave('on');

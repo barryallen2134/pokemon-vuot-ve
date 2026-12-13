@@ -5,7 +5,8 @@ import { portraitUrl } from '../sprites/pmd';
 import { MAX_HEARTS, heartCount } from '../logic/rules';
 import { save } from '../state/save';
 import { setMuted } from '../audio/sfx';
-import type { PokemonId } from '../config/pokemon';
+import { getPokemon, type PokemonId } from '../config/pokemon';
+import { drawSpriteAvatar } from './spriteAvatar';
 
 /**
  * Thanh điểm có mốc (ví dụ mức 60 để lấy bóng).
@@ -29,22 +30,30 @@ export function scoreBar(width: number, mark?: number, goal?: 'ball') {
   };
 }
 
-/** Chân dung PMD 40×40 phóng theo số nguyên. */
+/**
+ * Chân dung 40×40 phóng theo số nguyên. Con có `avatar: 'sprite'` trong pokemon.ts
+ * dùng ảnh vẽ từ sprite đi lại kèm icon cảm xúc (xem src/ui/spriteAvatar.ts).
+ */
 export function portrait(id: PokemonId, emotion: string, scale: number) {
-  const img = h('img', {
-    class: 'portrait',
-    src: portraitUrl(id, emotion),
-    width: 40 * scale,
-    height: 40 * scale,
-    alt: '',
-    draggable: 'false',
-  });
-  return {
-    el: img,
-    set(newId: PokemonId, newEmotion: string) {
+  const size = 40 * scale;
+  const img = h('img', { class: 'portrait', width: size, height: size, alt: '', draggable: 'false' });
+  const canvas = h('canvas', { class: 'portrait pixel', style: { width: `${size}px`, height: `${size}px` } });
+  const box = h('span', { class: 'portrait-box' });
+  let shown = '';
+  const set = (newId: PokemonId, newEmotion: string) => {
+    const key = `${newId}|${newEmotion}`;
+    if (key === shown) return;
+    shown = key;
+    if (getPokemon(newId).avatar === 'sprite') {
+      box.replaceChildren(canvas);
+      void drawSpriteAvatar(canvas, newId, newEmotion).catch((err) => console.warn(err));
+    } else {
       img.src = portraitUrl(newId, newEmotion);
-    },
+      box.replaceChildren(img);
+    }
   };
+  set(id, emotion);
+  return { el: box, set };
 }
 
 /** Hàng tim thân thiết (5 tim). */

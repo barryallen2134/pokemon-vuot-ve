@@ -3,6 +3,7 @@
 import { LABELS } from './types';
 import type { GestureLabel, GestureSource, Prediction } from './types';
 import { mapClasses } from './classMap';
+import { queryCameraPermission } from './cameraConsent';
 
 const SCRIPTS = [
   'https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.3.1/dist/tf.min.js',
@@ -28,6 +29,45 @@ function loadScript(src: string): Promise<void> {
   });
 }
 
+/** Model đã tải, dùng lại khi bật camera lần sau (không tải lại 2 MB). */
+const models = new Map<string, Promise<any>>();
+
+function loadModel(base: string): Promise<any> {
+  const cached = models.get(base);
+  if (cached) return cached;
+  const tmImage = (window as any).tmImage;
+  const m: Promise<any> = tmImage.load(base + 'model.json', base + 'metadata.json');
+  models.set(base, m);
+  m.catch(() => models.delete(base));
+  return m;
+}
+
+/** Người chơi hoặc trình duyệt đã chặn quyền dùng camera. */
+export class CameraBlocked extends Error {
+  constructor() {
+    super('trình duyệt đang chặn camera');
+  }
+}
+
+/** Đổi lỗi của getUserMedia thành câu dễ hiểu. */
+async function cameraError(err: unknown): Promise<Error> {
+  const name = (err as { name?: string })?.name ?? '';
+  if (name === 'NotAllowedError' || name === 'SecurityError') {
+    if ((await queryCameraPermission()) === 'denied') return new CameraBlocked();
+    return new Error('bạn chưa cho phép dùng camera');
+  }
+  if (name === 'NotFoundError' || name === 'OverconstrainedError') return new Error('không tìm thấy camera');
+  if (name === 'NotReadableError' || name === 'AbortError') return new Error('camera đang được app khác dùng');
+  return new Error('không mở được camera');
+}
+
+/** Lỗi khi stop() được gọi trong lúc đang bật camera. */
+export class CameraCancelled extends Error {
+  constructor() {
+    super('đã tắt camera');
+  }
+}
+
 export interface Score {
   label: GestureLabel;
   probability: number;
@@ -38,6 +78,8 @@ export class TeachableSource implements GestureSource {
   scores: Score[] = [];
   private webcam: any = null;
   private running = false;
+  /** Tăng mỗi lần stop(), để lần bật đang dở biết mình đã bị hủy. */
+  private session = 0;
   private timer = 0;
   /** Nhãn game không có class trong model (chỉ dùng được bằng phím). */
   missing: GestureLabel[] = [];
@@ -52,15 +94,20 @@ export class TeachableSource implements GestureSource {
   }
 
   async start(onPrediction: (p: Prediction) => void) {
+    const session = ++this.session;
+    const check = () => {
+      if (session !== this.session) throw new CameraCancelled();
+    };
     for (const src of SCRIPTS) await loadScript(src);
     const tmImage = (window as any).tmImage;
     const base = this.modelUrl.replace(/\/?$/, '/');
     let model: any;
     try {
-      model = await tmImage.load(base + 'model.json', base + 'metadata.json');
+      model = await loadModel(base);
     } catch {
       throw new Error('không tải được model, hãy kiểm tra link trong src/config/teachable.ts');
     }
+    check();
 
     const names: string[] = model.getClassLabels();
     const { labels, missing } = mapClasses(names, this.classMap);
@@ -68,13 +115,34 @@ export class TeachableSource implements GestureSource {
     if (missing.length) console.info(`Model chưa có: ${missing.join(', ')}. Các động tác này chỉ dùng phím.`);
 
     if (!navigator.mediaDevices?.getUserMedia) throw new Error('trình duyệt chỉ mở camera trên https hoặc localhost');
-    this.webcam = new tmImage.Webcam(CAMERA_SIZE, CAMERA_SIZE, true); // true = lật như gương
+    // Tự mở camera (không dùng webcam.setup()) để biết vì sao lỗi: thư viện gộp mọi lỗi thành một câu.
+    let stream: MediaStream;
     try {
-      await this.webcam.setup();
-      await this.webcam.play();
-    } catch {
-      throw new Error('không mở được camera, hãy cho phép trình duyệt dùng camera');
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { width: CAMERA_SIZE, height: CAMERA_SIZE, aspectRatio: 1, facingMode: 'user', frameRate: 24 },
+      });
+    } catch (err) {
+      if (session !== this.session) throw new CameraCancelled();
+      throw await cameraError(err);
     }
+    const video = document.createElement('video');
+    video.srcObject = stream;
+    video.width = CAMERA_SIZE;
+    video.height = CAMERA_SIZE;
+    video.muted = true;
+    video.playsInline = true; // iPhone: không bật toàn màn hình
+    const canvas = document.createElement('canvas');
+    canvas.width = CAMERA_SIZE;
+    canvas.height = CAMERA_SIZE;
+    const webcam = new tmImage.Webcam(CAMERA_SIZE, CAMERA_SIZE, true); // true = lật như gương
+    webcam.webcam = video;
+    webcam.canvas = canvas;
+    this.webcam = webcam;
+    if (session !== this.session) {
+      stream.getTracks().forEach((t) => t.stop());
+      throw new CameraCancelled();
+    }
+    await webcam.play();
     this.container.replaceChildren(this.webcam.canvas);
     this.running = true;
 
@@ -96,6 +164,7 @@ export class TeachableSource implements GestureSource {
   }
 
   stop() {
+    this.session++;
     this.running = false;
     window.clearTimeout(this.timer);
     try {

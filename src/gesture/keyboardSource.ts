@@ -1,15 +1,15 @@
-// Nguồn động tác tạm: giữ phím 1–6 hoặc giữ nút trên màn hình.
+// Nguồn động tác bằng phím: giữ phím 1–5 hoặc giữ nút trên màn hình.
 // Phát Prediction mỗi 100 ms với confidence 1; không giữ gì thì phát khong_lam_gi.
 import type { GestureLabel, GestureSource, Prediction } from './types';
 import { GESTURE_NAMES } from './labels';
 
-/** Phím 1–6 theo bảng Động tác trong SPEC. */
+/** Phím 1–5 theo bảng Động tác trong SPEC. Không giữ phím nào là Nghỉ. */
 export const KEY_ORDER: readonly GestureLabel[] = [
-  'xoa_dau', 'gai_cam', 'choc_ma', 'om_ma', 'cung_tay', 'xoe_tay',
+  'gai_cam', 'choc_ma', 'om_ma', 'cung_tay', 'xoe_tay',
 ];
 
 function labelFromKey(e: KeyboardEvent): GestureLabel | null {
-  const m = e.code.match(/^(?:Digit|Numpad)([1-6])$/) ?? e.key.match(/^([1-6])$/);
+  const m = e.code.match(/^(?:Digit|Numpad)([1-5])$/) ?? e.key.match(/^([1-5])$/);
   return m ? KEY_ORDER[Number(m[1]) - 1] : null;
 }
 
@@ -106,6 +106,13 @@ export class KeyboardSource implements GestureSource {
       this.buttons.set(label, b);
       grid.append(b);
     });
+    // Ô Nghỉ: không bấm được, sáng lên khi không có động tác nào
+    const rest = document.createElement('div');
+    rest.className = 'kb-btn kb-rest';
+    rest.dataset.label = 'khong_lam_gi';
+    rest.textContent = GESTURE_NAMES.khong_lam_gi;
+    rest.title = 'Thả phím hoặc hạ tay xuống là Nghỉ';
+    grid.append(rest);
     this.container.replaceChildren(note, grid);
   }
 }

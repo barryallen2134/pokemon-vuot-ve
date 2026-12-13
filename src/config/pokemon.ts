@@ -15,9 +15,9 @@ export type MeadowBehavior =
   | 'hide' | 'slow' | 'bounce' | 'dash' | 'patrol' | 'sleep' | 'phase'
   | 'sunbathe' | 'pond' | 'follow' | 'strut' | 'sparkle' | 'shy' | 'fly';
 
-/** 5 động tác vuốt ve (không tính xoe_tay và khong_lam_gi). */
+/** 4 động tác vuốt ve (không tính xoe_tay và khong_lam_gi). */
 export type PetLabel = Exclude<GestureLabel, 'xoe_tay' | 'khong_lam_gi'>;
-export const PET_LABELS: readonly PetLabel[] = ['xoa_dau', 'gai_cam', 'choc_ma', 'om_ma', 'cung_tay'];
+export const PET_LABELS: readonly PetLabel[] = ['gai_cam', 'choc_ma', 'om_ma', 'cung_tay'];
 
 /** [chân dung, animation], đúng tên file trên PMDCollab. */
 export type Expression = readonly [portrait: string, anim: string];
@@ -36,6 +36,8 @@ export interface PokemonDef {
   meadowAnims?: readonly string[];
   /** Biểu cảm khi không có động tác. */
   idle: Expression;
+  /** 'sprite': ảnh đại diện vẽ từ sprite đi lại, vì chân dung PMD cắt mất phần dễ nhận ra. */
+  avatar?: 'sprite';
   expressions: Record<PetLabel, Expression>;
 }
 
@@ -52,7 +54,6 @@ export const POKEMON: readonly PokemonDef[] = [
     difficulty: 'easy',
     idle: ['Normal', 'Idle'],
     expressions: {
-      xoa_dau: ['Happy', 'TailWhip'],
       gai_cam: ['Joyous', 'Laying'],
       choc_ma: ['Angry', 'Rotate'],
       om_ma: ['Inspired', 'Hop'],
@@ -64,16 +65,15 @@ export const POKEMON: readonly PokemonDef[] = [
     name: 'Psyduck',
     dex: '0054',
     personality: 'Ngơ ngác',
-    likes: 'xoa_dau',
+    likes: 'choc_ma',
     hates: 'om_ma',
     meadow: 'slow',
     meadowNote: 'Đứng yên, phản ứng trễ 1 giây',
     difficulty: 'easy',
     idle: ['Normal', 'Idle'],
     expressions: {
-      xoa_dau: ['Happy', 'Pose'],
       gai_cam: ['Stunned', 'Idle'],
-      choc_ma: ['Crying', 'Hurt'],
+      choc_ma: ['Happy', 'Pose'],
       om_ma: ['Dizzy', 'Rotate'],
       cung_tay: ['Determined', 'Charge'],
     },
@@ -84,14 +84,13 @@ export const POKEMON: readonly PokemonDef[] = [
     dex: '0039',
     personality: 'Điệu, hay dỗi',
     likes: 'choc_ma',
-    hates: 'xoa_dau',
+    hates: 'gai_cam',
     meadow: 'bounce',
     meadowNote: 'Nhảy tưng tưng một chỗ',
     difficulty: 'easy',
     idle: ['Normal', 'Idle'],
     expressions: {
-      xoa_dau: ['Angry', 'Withdraw'],
-      gai_cam: ['Happy', 'Nod'],
+      gai_cam: ['Angry', 'Withdraw'],
       choc_ma: ['Joyous', 'Hop'],
       om_ma: ['Inspired', 'Rotate'],
       cung_tay: ['Surprised', 'TumbleBack'],
@@ -109,7 +108,6 @@ export const POKEMON: readonly PokemonDef[] = [
     difficulty: 'medium',
     idle: ['Normal', 'Idle'],
     expressions: {
-      xoa_dau: ['Joyous', 'Hop'],
       gai_cam: ['Happy', 'Nod'],
       choc_ma: ['Surprised', 'Shock'],
       om_ma: ['Teary-Eyed', 'Sit'],
@@ -128,7 +126,6 @@ export const POKEMON: readonly PokemonDef[] = [
     difficulty: 'medium',
     idle: ['Normal', 'Idle'],
     expressions: {
-      xoa_dau: ['Happy', 'Nod'],
       gai_cam: ['Angry', 'Rotate'],
       choc_ma: ['Shouting', 'Attack'],
       om_ma: ['Teary-Eyed', 'Sit'],
@@ -140,14 +137,13 @@ export const POKEMON: readonly PokemonDef[] = [
     name: 'Snorlax',
     dex: '0143',
     personality: 'Lười',
-    likes: 'xoa_dau',
+    likes: 'gai_cam',
     hates: 'cung_tay',
     meadow: 'sleep',
     meadowNote: 'Ngủ chắn giữa đường',
     difficulty: 'medium',
     idle: ['Normal', 'Sleep'],
     expressions: {
-      xoa_dau: ['Happy', 'Sleep'],
       gai_cam: ['Joyous', 'Sleep'],
       choc_ma: ['Stunned', 'Idle'],
       om_ma: ['Sigh', 'Idle'],
@@ -166,7 +162,6 @@ export const POKEMON: readonly PokemonDef[] = [
     difficulty: 'hard',
     idle: ['Normal', 'Idle'],
     expressions: {
-      xoa_dau: ['Surprised', 'LookUp'],
       gai_cam: ['Happy', 'Nod'],
       choc_ma: ['Determined', 'Swing'],
       om_ma: ['Worried', 'Sink'],
@@ -187,7 +182,6 @@ export const POKEMON: readonly PokemonDef[] = [
     meadowAnims: ['Sit'],
     idle: ['Normal', 'Idle'],
     expressions: {
-      xoa_dau: ['Happy', 'Nod'],
       gai_cam: ['Joyous', 'Hop'],
       choc_ma: ['Surprised', 'Shake'],
       om_ma: ['Inspired', 'Sit'],
@@ -206,7 +200,6 @@ export const POKEMON: readonly PokemonDef[] = [
     difficulty: 'easy',
     idle: ['Normal', 'Idle'],
     expressions: {
-      xoa_dau: ['Happy', 'Nod'],
       gai_cam: ['Inspired', 'LookUp'],
       choc_ma: ['Angry', 'Rotate'],
       om_ma: ['Worried', 'Withdraw'],
@@ -225,7 +218,6 @@ export const POKEMON: readonly PokemonDef[] = [
     difficulty: 'easy',
     idle: ['Normal', 'Idle'],
     expressions: {
-      xoa_dau: ['Happy', 'Rotate'],
       gai_cam: ['Inspired', 'Appeal'],
       choc_ma: ['Surprised', 'Hop'],
       om_ma: ['Joyous', 'Dance'],
@@ -237,7 +229,7 @@ export const POKEMON: readonly PokemonDef[] = [
     name: 'Piplup',
     dex: '0393',
     personality: 'Kiêu hãnh',
-    likes: 'xoa_dau',
+    likes: 'om_ma',
     hates: 'choc_ma',
     meadow: 'strut',
     meadowNote: 'Đi oai vệ, lâu lâu dừng tạo dáng',
@@ -245,10 +237,9 @@ export const POKEMON: readonly PokemonDef[] = [
     meadowAnims: ['Pose'],
     idle: ['Normal', 'Idle'],
     expressions: {
-      xoa_dau: ['Joyous', 'Pose'],
       gai_cam: ['Happy', 'Nod'],
       choc_ma: ['Angry', 'Attack'],
-      om_ma: ['Teary-Eyed', 'Sit'],
+      om_ma: ['Joyous', 'Pose'],
       cung_tay: ['Determined', 'Charge'],
     },
   },
@@ -258,16 +249,15 @@ export const POKEMON: readonly PokemonDef[] = [
     dex: '0052',
     personality: 'Tinh ranh, mê đồ lấp lánh',
     likes: 'gai_cam',
-    hates: 'xoa_dau',
+    hates: 'om_ma',
     meadow: 'sparkle',
     meadowNote: 'Chạy đến các điểm lấp lánh trên cỏ',
     difficulty: 'medium',
     idle: ['Normal', 'Idle'],
     expressions: {
-      xoa_dau: ['Angry', 'Swing'],
       gai_cam: ['Joyous', 'Laying'],
       choc_ma: ['Surprised', 'Hop'],
-      om_ma: ['Sigh', 'Sit'],
+      om_ma: ['Angry', 'Swing'],
       cung_tay: ['Determined', 'MultiStrike'],
     },
   },
@@ -277,15 +267,15 @@ export const POKEMON: readonly PokemonDef[] = [
     dex: '0778',
     personality: 'Cô đơn, muốn được ôm',
     likes: 'om_ma',
-    hates: 'xoa_dau',
+    hates: 'choc_ma',
     meadow: 'shy',
     meadowNote: 'Đứng dưới bóng cây, lùi lại khi chuột đến gần',
     difficulty: 'medium',
+    avatar: 'sprite',
     idle: ['Normal', 'Idle'],
     expressions: {
-      xoa_dau: ['Angry', 'Strike'],
       gai_cam: ['Stunned', 'Idle'],
-      choc_ma: ['Worried', 'Rotate'],
+      choc_ma: ['Angry', 'Strike'],
       om_ma: ['Joyous', 'Hop'],
       cung_tay: ['Determined', 'Charge'],
     },
@@ -303,7 +293,6 @@ export const POKEMON: readonly PokemonDef[] = [
     meadowAnims: ['Float'],
     idle: ['Normal', 'Idle'],
     expressions: {
-      xoa_dau: ['Happy', 'Nod'],
       gai_cam: ['Angry', 'Cringe'],
       choc_ma: ['Joyous', 'Twirl'],
       om_ma: ['Inspired', 'Float'],
@@ -334,13 +323,12 @@ export function expressionFor(p: PokemonDef, label: GestureLabel): Expression {
 }
 
 export const LABEL_NAMES: Record<GestureLabel, string> = {
-  xoa_dau: 'Xoa đầu',
   gai_cam: 'Gãi cằm',
   choc_ma: 'Chọc má',
   om_ma: 'Ôm má',
   cung_tay: 'Cụng tay',
   xoe_tay: 'Xòe tay',
-  khong_lam_gi: 'Không làm gì',
+  khong_lam_gi: 'Nghỉ',
 };
 
 export const DIFFICULTY_NAMES: Record<Difficulty, string> = {

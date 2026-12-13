@@ -12,12 +12,12 @@ import { icon, muteButton } from '../ui/hud';
 
 /** Bảng Động tác trong SPEC. */
 const GESTURES: [key: string, name: string, pose: string, label: string][] = [
-  ['1', 'Xoa đầu', 'Bàn tay xòe, úp xuống, nằm ngang', 'xoa_dau'],
-  ['2', 'Gãi cằm', 'Lòng bàn tay ngửa, các ngón cong như móc', 'gai_cam'],
-  ['3', 'Chọc má', 'Chỉ giơ ngón trỏ, hướng ngang', 'choc_ma'],
-  ['4', 'Ôm má', 'Hai tay khum như nâng khuôn mặt', 'om_ma'],
-  ['5', 'Cụng tay / cầm bóng', 'Nắm đấm hướng vào camera', 'cung_tay'],
-  ['6', 'Thả bóng', 'Lòng bàn tay hướng vào camera, ngón chỉ lên', 'xoe_tay'],
+  ['1', 'Gãi cằm', 'Lòng bàn tay ngửa, các ngón cong như móc', 'gai_cam'],
+  ['2', 'Chọc má', 'Chỉ giơ ngón trỏ, hướng ngang', 'choc_ma'],
+  ['3', 'Ôm má', 'Hai tay khum như nâng khuôn mặt', 'om_ma'],
+  ['4', 'Cụng tay / cầm bóng', 'Nắm đấm hướng vào camera', 'cung_tay'],
+  ['5', 'Thả bóng', 'Lòng bàn tay hướng vào camera, ngón chỉ lên', 'xoe_tay'],
+  ['–', 'Nghỉ', 'Hạ tay xuống hoặc để tay ra ngoài khung', 'khong_lam_gi'],
 ];
 
 /** Pokémon đi ngang qua màn mở đầu (x tính theo thế giới đồng cỏ). */
@@ -142,7 +142,7 @@ export class TitleScene extends Phaser.Scene {
           h('div', {}, '2. Làm quen: giữ một động tác khoảng nửa giây. Động tác nó thích làm thanh tin tưởng tăng, động tác nó ghét làm thanh giảm. Về 0 thì nó bỏ chạy.'),
           h('div', {}, '3. Ném bóng: tin tưởng từ 60 thì bấm "Lấy bóng", nắm tay rồi xòe tay để ném. Mỗi lần gặp có 3 bóng.'),
           h('div', {}, '4. Ở nhà: chọn một bạn rồi vuốt ve để tăng thân thiết (mỗi 20 điểm là một ', icon('heart', 18, 16), ').')),
-        h('div', { class: 'muted' }, 'Không có webcam? Giữ phím 1–6 hoặc giữ nút trong khung "Động tác" ở góc màn hình.')));
+        h('div', { class: 'muted' }, 'Không có webcam? Giữ phím 1–5 hoặc giữ nút trong khung "Động tác" ở góc màn hình.')));
     uiRoot().append(backdrop);
     this.events.once('shutdown', close);
   }

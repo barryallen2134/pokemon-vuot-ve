@@ -374,7 +374,7 @@ export class HomeScene extends Phaser.Scene {
     mountUI(
       this,
       h('div', { class: 'abs panel muted', style: { left: '12px', bottom: '12px', padding: '4px 10px 2px', fontSize: '20px' } },
-        'Bấm vào một bạn để chọn, rồi giữ phím 1–5 để vuốt ve'),
+        'Bấm vào một bạn để chọn, rồi giữ phím 1–4 để vuốt ve'),
     );
 
     this.cardPortrait = portrait('eevee', 'Normal', SCALE.portrait);
@@ -400,7 +400,7 @@ export class HomeScene extends Phaser.Scene {
     this.card.style.display = 'flex';
     if (!a.expressing) this.cardPortrait.set(a.id, a.def.idle[0]);
     this.cardHint.textContent = this.arrived
-      ? 'Giữ phím 1–5 (hoặc làm động tác trước webcam) để vuốt ve.'
+      ? 'Giữ phím 1–4 (hoặc làm động tác trước webcam) để vuốt ve.'
       : `${a.def.name} đang ra giữa thảm...`;
     this.card.replaceChildren(
       this.cardPortrait.el,

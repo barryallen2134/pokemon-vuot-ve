@@ -55,4 +55,25 @@ describe('bản lưu', () => {
       expect(s.version).toBe(SAVE_VERSION);
     }
   });
+
+  it('bản v2 chưa có quà: mở luôn các món đã đủ tim', () => {
+    const s = sanitizeSave({ version: 2, caught: ['eevee', 'mew'], friendship: { eevee: 100, mew: 65 }, room: ['eevee'] });
+    expect(s.decor.unlocked.sort()).toEqual(['eevee-anh', 'eevee-qua', 'mew-qua']);
+    expect(s.decor.placed).toEqual({});
+  });
+
+  it('bỏ món lạ, ô lạ, món chưa mở và món đặt sai loại ô', () => {
+    const s = sanitizeSave({
+      version: SAVE_VERSION,
+      caught: ['eevee'],
+      friendship: { eevee: 60 },
+      decor: {
+        unlocked: ['eevee-qua', 'khong-co'],
+        placed: { 'san-1': 'eevee-qua', 'tuong-1': 'eevee-qua', 'o-la': 'eevee-qua', 'san-2': 'mew-qua' },
+      },
+    });
+    expect(s.decor.unlocked).toEqual(['eevee-qua']);
+    expect(s.decor.placed).toEqual({ 'san-1': 'eevee-qua' });
+  });
 });
+

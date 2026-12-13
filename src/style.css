@@ -169,6 +169,7 @@ kbd {
 .bar-num { font-size: 26px; color: var(--p-ui-text); min-width: 40px; text-align: right; }
 
 /* ---------- Chân dung ---------- */
+.portrait-box { display: inline-block; line-height: 0; }
 .portrait {
   display: block;
   background: var(--p-sky-horizon);
@@ -412,7 +413,7 @@ body.dock-panel .kb-btn { font-size: 19px; padding: 3px 2px 1px; }
 
 /* Làm mờ động tác không dùng ở bước hiện tại */
 #gesture-panel[data-mode='pet'] .kb-btn[data-label='xoe_tay'],
-#gesture-panel[data-mode='throw'] .kb-btn:not([data-label='cung_tay'], [data-label='xoe_tay']) { opacity: 0.35; }
+#gesture-panel[data-mode='throw'] .kb-btn:not([data-label='cung_tay'], [data-label='xoe_tay'], .kb-rest) { opacity: 0.35; }
 #gesture-panel[data-mode='throw'] .kb-btn[data-label='cung_tay'],
 #gesture-panel[data-mode='throw'] .kb-btn[data-label='xoe_tay'] { background: var(--p-ui-primary); }
 #gesture-panel[data-mode='idle'] .kb-btn { opacity: 0.35; }
@@ -445,9 +446,35 @@ body.dock-panel .kb-btn { font-size: 19px; padding: 3px 2px 1px; }
   overflow: hidden;
   cursor: zoom-in;
 }
-#gp-cam > canvas { display: block; width: 100%; height: 100%; }
-#gp-now[data-camera='off'] #gp-cam { display: none; }
+#gp-cam { position: relative; font-family: inherit; color: var(--p-ui-text); }
+#gp-cam-video, #gp-cam-video > canvas { display: block; width: 100%; height: 100%; }
+#gp-cam-label {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px;
+  font-size: 16px;
+  line-height: 1;
+  text-align: center;
+}
+#gp-cam-label:empty { display: none; }
+/* Chưa có model hoặc trang không có https: không có ô camera */
+#gp-now[data-camera='none'] #gp-cam, #gp-now[data-camera='insecure'] #gp-cam { display: none; }
+#gp-now[data-camera='off'] #gp-cam { background: var(--p-ui-primary); cursor: pointer; }
+#gp-now[data-camera='blocked'] #gp-cam { background: var(--p-ui-secondary); cursor: help; }
 #gp-now[data-camera='loading'] #gp-cam { cursor: progress; }
+#gp-cam-off { display: none; }
+#gesture-panel.cam-large #gp-cam-off {
+  display: block;
+  position: absolute;
+  right: 8px;
+  bottom: calc(100% + 20px);
+  font-size: 18px;
+  padding: 4px 10px 2px;
+  z-index: 1;
+}
 
 /* Bấm ảnh camera: phóng to phía trên khung động tác */
 #gesture-panel.cam-large #gp-cam {
@@ -506,3 +533,9 @@ body.dock-panel .kb-btn { font-size: 19px; padding: 3px 2px 1px; }
 .gp-score b { display: block; height: 100%; background: var(--p-mountain); }
 .gp-score.ok b { background: var(--p-grass-dark); }
 .gp-score span:last-child { text-align: right; }
+
+/* Ô đang nhận sáng lên; ô Nghỉ không bấm được */
+.kb-btn.now { outline: 3px solid var(--p-grass-dark); outline-offset: -1px; }
+.kb-rest { cursor: default; text-align: center; background: var(--p-cloud); color: var(--p-ui-border); }
+.kb-rest:hover { background: var(--p-cloud); }
+.kb-rest.now { color: var(--p-ui-text); }

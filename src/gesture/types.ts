@@ -1,6 +1,6 @@
 // src/gesture/types.ts
 export const LABELS = [
-  'xoa_dau', 'gai_cam', 'choc_ma', 'om_ma',
+  'gai_cam', 'choc_ma', 'om_ma',
   'cung_tay', 'xoe_tay', 'khong_lam_gi',
 ] as const;
 export type GestureLabel = (typeof LABELS)[number];

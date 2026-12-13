@@ -3,15 +3,15 @@ import { mapClasses } from './classMap';
 import { TEACHABLE } from '../config/teachable';
 
 describe('mapClasses', () => {
-  it('đổi được đúng 6 class của model "Vuốt Pokemon v3", Xoa đầu chỉ dùng phím', () => {
+  it('đổi được đúng 6 class của model "Vuốt Pokemon v3"', () => {
     const names = ['Gãi cằm', 'Cụng tay/cầm bóng', 'Thả bóng', 'Chọc má', 'Ôm má', 'Nghỉ'];
     const m = mapClasses(names, TEACHABLE.classMap);
     expect(m.labels).toEqual(['gai_cam', 'cung_tay', 'xoe_tay', 'choc_ma', 'om_ma', 'khong_lam_gi']);
-    expect(m.missing).toEqual(['xoa_dau']);
+    expect(m.missing).toEqual([]);
   });
 
   it('class đặt đúng tên nhãn thì không cần classMap', () => {
-    expect(mapClasses(['xoa_dau', 'khong_lam_gi'], {}).labels).toEqual(['xoa_dau', 'khong_lam_gi']);
+    expect(mapClasses(['om_ma', 'khong_lam_gi'], {}).labels).toEqual(['om_ma', 'khong_lam_gi']);
   });
 
   it('không phân biệt cách gõ dấu (NFC/NFD) và khoảng trắng thừa', () => {

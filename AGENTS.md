@@ -31,5 +31,7 @@
 
 - Model nằm trong `public/model/` (file tải về từ Teachable Machine), link đặt ở `src/config/teachable.ts`.
 - Tên class trên Teachable Machine khác nhãn game thì thêm vào `classMap` trong `src/config/teachable.ts`, không đổi tên nhãn trong code.
+- Game có 6 nhãn, khớp 6 class của model: `gai_cam`, `choc_ma`, `om_ma`, `cung_tay`, `xoe_tay`, `khong_lam_gi` (Nghỉ). Đã bỏ `xoa_dau` (docs/NANG-CAP-NHA.md Bước 1).
+- Camera chỉ bật khi khung động tác đang hiện và người chơi đã đồng ý trong hộp thoại của game (`src/gesture/cameraConsent.ts`, `cameraDialog.ts`). Màn chơi không tự gọi camera.
 - Webcam và phím 1–6 chạy cùng lúc (`src/gesture/combinedSource.ts`): đang giữ phím thì phím thắng. Khung "Đang nhận" ở `src/gesture/index.ts`.
 - Mở `?lab=1` để xem xác suất của cả 7 nhãn khi kiểm tra model.

@@ -26,7 +26,7 @@ function throwEngine() {
 describe('GestureEngine', () => {
   it('giữ 400 ms thì không tính', () => {
     const { engine, pets } = petEngine();
-    feed(engine, 'xoa_dau', 1000, 1400);
+    feed(engine, 'om_ma', 1000, 1400);
     feed(engine, 'khong_lam_gi', 1500, 2000);
     expect(pets).toEqual([]);
   });

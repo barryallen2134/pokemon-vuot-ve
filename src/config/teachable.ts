@@ -16,6 +16,5 @@ export const TEACHABLE: {
     'Chọc má': 'choc_ma',
     'Ôm má': 'om_ma',
     'Nghỉ': 'khong_lam_gi',
-    // Model "Vuốt Pokemon v3" chưa có class Xoa đầu: động tác này chỉ dùng phím 1.
   },
 };
