@@ -60,9 +60,9 @@ Xem `docs/encounter-mock.png`. Ảnh chỉ dùng để xem vị trí và cỡ c�
 
 | Trạng thái | Lời dẫn | Nút trong khung lời dẫn | Khung động tác |
 | --- | --- | --- | --- |
-| `petting`, dưới 60 | Thử các động tác và xem biểu cảm của {tên} để đoán bạn ấy thích gì. | Lấy bóng (B), bị khóa | Mờ nút 6 |
-| `petting`, từ 60 | **{tên} tin bạn rồi!** Lấy bóng ngay, hoặc vuốt ve thêm để dễ bắt hơn. | Lấy bóng (B), sáng | Mờ nút 6 |
-| `aiming` | **Nắm tay rồi xòe tay** Bàn phím: giữ 5, rồi nhanh tay giữ 6. | Quay lại (Esc) | Sáng nút 5 và 6, mờ nút 1–4 |
+| `petting`, dưới 60 | Thử các động tác và xem biểu cảm của {tên} để đoán bạn ấy thích gì. | Lấy bóng (B), bị khóa | Mờ nút 5 |
+| `petting`, từ 60 | **{tên} tin bạn rồi!** Lấy bóng ngay, hoặc vuốt ve thêm để dễ bắt hơn. | Lấy bóng (B), sáng | Mờ nút 5 |
+| `aiming` | **Nắm tay rồi xòe tay** Bàn phím: giữ 4, rồi nhanh tay giữ 5. | Quay lại (Esc) | Sáng nút 4 và 5, mờ nút 1–3 |
 | `throwing` | **Ném!** | Không có | Mờ toàn bộ |
 | `shaking` | **Hồi hộp quá...** | Không có | Mờ toàn bộ |
 | Ném trượt | **Trượt rồi!** {tên} thoát ra khỏi bóng. Sau 1,5 giây về lời dẫn của trạng thái tiếp theo | Theo trạng thái tiếp theo | Theo trạng thái tiếp theo |
@@ -268,15 +268,15 @@ Rồi dán:
 ```text
 Đọc docs/FIX-ENCOUNTER.md. Sửa phần hiển thị của khung động tác, không đổi dữ liệu gửi vào engine.
 - src/gesture/keyboardSource.ts: đổi dòng chú thích thành "Giữ phím hoặc giữ nút". Thêm data-label cho từng nút. title của nút dùng tên tiếng Việt, không dùng nhãn.
-- Chuyển bảng tên tiếng Việt sang src/gesture/labels.ts, đủ 7 nhãn, khong_lam_gi là "Chưa có". keyboardSource.ts và index.ts dùng chung bảng này.
-- updatePanel() trong src/gesture/index.ts: gp-label hiện tên tiếng Việt. Không có động tác thì hiện "Chưa có", không kèm phần trăm. Có động tác thì kèm phần trăm chỉ khi nguồn là webcam.
+- Chuyển bảng tên tiếng Việt sang src/gesture/labels.ts, đủ 6 nhãn, khong_lam_gi là "Nghỉ". keyboardSource.ts và index.ts dùng chung bảng này.
+- updatePanel() trong src/gesture/index.ts: gp-label hiện tên tiếng Việt. Không có động tác thì hiện "Nghỉ", không kèm phần trăm. Có động tác thì kèm phần trăm chỉ khi nguồn là webcam.
 - index.html: đổi chữ "Nhãn" thành "Đang nhận".
 - Thêm hàm setGesturePanelMode(mode: 'pet' | 'throw' | 'idle') ghi vào panel.dataset.mode. Encounter gọi 'pet' ở petting, 'throw' ở aiming, 'idle' ở throwing và shaking. Home gọi 'pet'. Khi rời màn đặt lại 'pet'.
 - Thêm CSS cho data-mode='idle': mọi nút mờ như nút không dùng.
 - Phòng thử ?lab=1 vẫn hiện nhãn gốc và phần trăm để người làm game kiểm tra model.
 ```
 
-**Kiểm tra:** bấm "Lấy bóng", nút 5 và 6 sáng, nút 1–4 mờ. Giữ 5 rồi giữ 6 vẫn ném được. Không màn nào dành cho người chơi còn chữ `khong_lam_gi` hay "model".
+**Kiểm tra:** bấm "Lấy bóng", nút 4 và 5 sáng, nút 1–3 mờ. Giữ 4 rồi giữ 5 vẫn ném được. Không màn nào dành cho người chơi còn chữ `khong_lam_gi` hay "model".
 
 ### Bước 6: Rà soát
 
@@ -313,5 +313,5 @@ Rồi dán:
 - [ ] Bước ném làm nổi đúng hai động tác nắm và xòe
 - [ ] Kết quả bắt được hoặc bỏ chạy hiện trong khung lời dẫn
 - [ ] Không còn tên nhãn kỹ thuật trên màn hình người chơi
-- [ ] Phím 1–6, B, Esc vẫn hoạt động
+- [ ] Phím 1–5, B, Esc vẫn hoạt động
 - [ ] Khung webcam còn nguyên chỗ để gắn Teachable Machine

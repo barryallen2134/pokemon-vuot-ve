@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { BALANCE } from '../config/balance';
 import { POKEMON, POKEMON_IDS, expressionFor, getPokemon, type PokemonId } from '../config/pokemon';
 import { FURNITURE, ROOM_LAYOUT as R, onFurniture, onRug, rugCenter } from '../config/roomLayout';
+import { HOME_UI } from '../config/homeLayout';
 import { SCALE } from '../config/view';
 import { engine, ensureGestureInput, setGesturePanelCovered, setGesturePanelMode, setGesturePanelVisible } from '../gesture';
 import type { GestureLabel } from '../gesture/types';
@@ -13,11 +14,15 @@ import { ROOM_FURNITURE, ROOM_PIXEL } from '../sprites/roomArt';
 import { params } from '../state/params';
 import { save } from '../state/save';
 import { sfx } from '../audio/sfx';
-import { h, mountUI } from '../ui/dom';
+import { h, mountUI, placeRect } from '../ui/dom';
 import { hearts, muteButton, portrait } from '../ui/hud';
 
 const rand = (min: number, max: number) => min + Math.random() * (max - min);
 
+/** Chân dung trên thẻ thông tin phóng 2 lần (80×80). */
+const CARD_PORTRAIT_SCALE = 2;
+/** Khi đang chọn một bạn, các bạn khác không đi vào dưới cột trái (thẻ và khung động tác), chừa 20 px. */
+const COLUMN_RIGHT = HOME_UI.card.x + HOME_UI.card.w + 20;
 /** Chế độ ?debug=1: có đủ 14 con, phòng đổi trong bộ nhớ, không ghi vào bản lưu. */
 let debugRoom: PokemonId[] = POKEMON_IDS.slice(0, BALANCE.home.roomMax);
 
@@ -29,13 +34,14 @@ export class HomeScene extends Phaser.Scene {
   private arrived = false;
   private card!: HTMLElement;
   private cardPortrait!: ReturnType<typeof portrait>;
+  private cardName!: HTMLElement;
   private cardHearts!: HTMLElement;
   private cardScore!: HTMLElement;
-  private cardHint!: HTMLElement;
-  private countLabel!: HTMLElement;
+  private cardTrait!: HTMLElement;
+  private titleText!: HTMLElement;
+  private hint!: HTMLElement;
   private emptyBox!: HTMLElement;
   private albumEl: HTMLElement | null = null;
-
   constructor() {
     super('Home');
   }
@@ -60,23 +66,25 @@ export class HomeScene extends Phaser.Scene {
       if (this.albumEl) return;
       const a = this.pick(p.worldX, p.worldY);
       if (a) this.select(a);
+      // Bấm chỗ trống trên sàn: thả bạn đang chọn
+      else if (p.worldY >= R.wallBottom) this.release();
     });
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
       this.input.setDefaultCursor(!this.albumEl && this.pick(p.worldX, p.worldY) ? 'pointer' : 'default');
     });
 
+    // Phím dùng được ngay; khung động tác (và camera) chỉ hiện khi đã chọn một bạn
     void ensureGestureInput();
-    setGesturePanelMode('pet');
-    setGesturePanelVisible(true);
     engine.setMode('pet');
     engine.onPet = (label) => this.onPet(label);
     engine.onThrow = () => {};
     const kb = this.input.keyboard;
-    kb?.on('keydown-ESC', () => this.closeAlbum());
+    kb?.on('keydown-ESC', (e?: KeyboardEvent) => this.onEsc(e));
     this.events.once('shutdown', () => {
       engine.onPet = () => {};
       engine.onThrow = () => {};
       engine.setMode('pet');
+      setGesturePanelCovered(false);
       setGesturePanelVisible(false);
       kb?.off('keydown-ESC');
       this.input.setDefaultCursor('default');
@@ -158,12 +166,16 @@ export class HomeScene extends Phaser.Scene {
     a.walkTo(target.x, target.y, { speed: BALANCE.home.walkSpeed, onArrive: done, onBlocked: done });
   }
 
-  /** Ngoài phòng, chân đồ đạc; con không được chọn thì tránh cả thảm. */
+  /**
+   * Ngoài phòng, chân đồ đạc; con không được chọn thì tránh cả thảm,
+   * và khi đang chọn một bạn thì tránh cả vùng dưới cột trái.
+   */
   private blocked(x: number, y: number, who: Actor | null): boolean {
     const b = R.bounds;
     if (x < b.left || x > b.right || y < b.top || y > b.bottom) return true;
     if (FURNITURE.some((f) => onFurniture(f, x, y, 14))) return true;
     const isSelected = who !== null && who === this.selected;
+    if (this.selected && !isSelected && x < COLUMN_RIGHT) return true;
     return !isSelected && onRug(x, y, 12);
   }
 
@@ -195,11 +207,11 @@ export class HomeScene extends Phaser.Scene {
     return pickNearest(this.actors, (a) => a, x, y);
   }
 
-  /** Con được chọn ra giữa thảm, phóng SCALE.homeSelected. */
+  /** Con được chọn ra giữa thảm, phóng SCALE.homeSelected. Cột trái (thẻ, khung động tác) hiện ra. */
   private select(a: Actor) {
     if (this.selected === a) return;
     sfx.click();
-    this.release();
+    this.unselect();
     this.selected = a;
     this.arrived = false;
     const c = rugCenter();
@@ -212,10 +224,35 @@ export class HomeScene extends Phaser.Scene {
     };
     a.cancelExpression();
     a.walkTo(c.x, c.y, { speed: BALANCE.home.toRugSpeed, onArrive: arrive, onBlocked: arrive });
+    this.clearColumn();
+    setGesturePanelMode('pet');
+    setGesturePanelVisible(true, 'dock', HOME_UI.gesture);
     this.renderCard();
+    this.renderHint();
   }
 
+  /** Thả bạn đang chọn: cột trái ẩn, camera tắt theo khung động tác. */
   private release() {
+    if (!this.selected) return;
+    this.unselect();
+    setGesturePanelVisible(false);
+    this.renderCard();
+    this.renderHint();
+  }
+
+  /** Các bạn đang đứng dưới cột trái thì đi ra chỗ trống. */
+  private clearColumn() {
+    for (const a of this.actors) {
+      if (a === this.selected || a.x >= COLUMN_RIGHT) continue;
+      const spot = this.randomFreeSpot();
+      const done = () => this.nextThink.set(a, this.time.now + 600);
+      this.nextThink.set(a, Infinity);
+      a.walkTo(spot.x, spot.y, { speed: BALANCE.home.toRugSpeed, onArrive: done, onBlocked: done });
+    }
+  }
+
+  /** Con đang chọn về cỡ thường và rời thảm (không đụng tới giao diện). */
+  private unselect() {
     const prev = this.selected;
     if (!prev) return;
     prev.cancelExpression();
@@ -231,7 +268,13 @@ export class HomeScene extends Phaser.Scene {
       onArrive: () => this.nextThink.set(prev, this.time.now + 600),
       onBlocked: () => this.nextThink.set(prev, this.time.now + 600),
     });
-    this.renderCard();
+  }
+
+  /** Esc: đóng Album nếu đang mở, không thì thả bạn đang chọn. Hộp thoại khác đã xử lý Esc thì thôi. */
+  private onEsc(e?: KeyboardEvent) {
+    if (e?.defaultPrevented) return;
+    if (this.albumEl) this.closeAlbum();
+    else this.release();
   }
 
   private onPet(label: GestureLabel) {
@@ -348,47 +391,68 @@ export class HomeScene extends Phaser.Scene {
   // Giao diện
   // ---------------------------------------------------------------------------
 
+  /** Vị trí mọi khối lấy từ HOME_UI (src/config/homeLayout.ts, docs/NANG-CAP-NHA.md mục 4). */
   private buildHud() {
-    this.countLabel = h('span', { class: 'muted' });
+    this.titleText = h('span');
+    mountUI(this, placeRect(h('div', { class: 'home panel home-title' }, this.titleText), HOME_UI.title));
     mountUI(
       this,
-      h('div', { class: 'abs row', style: { left: '12px', top: '10px' } },
-        h('div', { class: 'panel', style: { padding: '4px 12px 2px', fontSize: '26px' } }, 'Nhà của bạn ', this.countLabel)),
-    );
-    mountUI(
-      this,
-      h('div', { class: 'abs row', style: { right: '12px', top: '10px' } },
-        h('button', { class: 'btn', onclick: () => this.openAlbum() }, 'Album'),
-        h('button', { class: 'btn good', onclick: () => this.go('Meadow') }, 'Ra đồng cỏ'),
-        h('button', { class: 'btn ghost', onclick: () => this.go('Title') }, 'Menu'),
-        muteButton()),
+      placeRect(
+        h('div', { class: 'home home-menu' },
+          h('button', { class: 'btn', onclick: () => this.openAlbum() }, 'Album'),
+          h('button', { class: 'btn good', onclick: () => this.go('Meadow') }, 'Ra đồng cỏ'),
+          h('button', { class: 'btn ghost', onclick: () => this.go('Title') }, 'Menu'),
+          muteButton()),
+        HOME_UI.menu,
+      ),
     );
 
+    // Chưa bắt con nào: hộp mời ra đồng cỏ, nằm giữa màn hình
     this.emptyBox = mountUI(
       this,
-      h('div', { class: 'abs panel col', style: { left: '280px', top: '200px', width: '400px', alignItems: 'center', fontSize: '24px', lineHeight: '1.15' } },
-        h('div', { class: 'center-text' }, 'Chưa có Pokémon nào ở nhà.'),
-        h('div', { class: 'muted center-text' }, 'Ra đồng cỏ làm quen và thu phục một bạn nhé!'),
-        h('button', { class: 'btn good big', onclick: () => this.go('Meadow') }, 'Ra đồng cỏ')),
+      h('div', { class: 'layer home-empty' },
+        h('div', { class: 'panel col' },
+          h('div', { class: 'center-text' }, 'Chưa có Pokémon nào ở nhà.'),
+          h('div', { class: 'muted center-text' }, 'Ra đồng cỏ làm quen và thu phục một bạn nhé!'),
+          h('button', { class: 'btn good big', onclick: () => this.go('Meadow') }, 'Ra đồng cỏ'))),
     );
-    mountUI(
-      this,
-      h('div', { class: 'abs panel muted', style: { left: '12px', bottom: '12px', padding: '4px 10px 2px', fontSize: '20px' } },
-        'Bấm vào một bạn để chọn, rồi giữ phím 1–4 để vuốt ve'),
-    );
+    this.hint = mountUI(this, placeRect(h('div', { class: 'home panel muted home-hint' }, 'Bấm vào một bạn để chọn và vuốt ve'), HOME_UI.hint));
 
-    this.cardPortrait = portrait('eevee', 'Normal', SCALE.portrait);
+    // Thẻ thông tin của bạn đang chọn; bấm trên thẻ không tính là bấm xuống sàn
+    this.cardPortrait = portrait('eevee', 'Normal', CARD_PORTRAIT_SCALE);
+    this.cardName = h('div', { class: 'name' });
     this.cardHearts = h('div');
-    this.cardScore = h('div', { class: 'muted', style: { fontSize: '20px' } });
-    this.cardHint = h('div', { class: 'muted', style: { fontSize: '20px', lineHeight: '1.1' } });
-    this.card = mountUI(this, h('div', { class: 'abs panel col', style: { left: '12px', top: '56px', width: '268px', display: 'none' } }));
+    this.cardScore = h('div', { class: 'score' });
+    this.cardTrait = h('div', { class: 'trait' });
+    this.card = mountUI(
+      this,
+      placeRect(
+        h('div', { class: 'home panel home-card pe', style: { display: 'none' } },
+          h('div', { class: 'top' },
+            this.cardPortrait.el,
+            h('div', { class: 'info' }, this.cardName, this.cardHearts, this.cardScore)),
+          this.cardTrait,
+          h('div', { class: 'actions' },
+            h('button', { class: 'btn ghost', onclick: () => this.release(), title: 'Phím Esc' }, 'Thả ra chơi'))),
+        HOME_UI.card,
+      ),
+    );
   }
 
   private renderCount() {
     const inRoom = this.roomIds().length;
     const caught = this.caughtIds().length;
-    this.countLabel.textContent = `· ${inRoom} bạn trong phòng · ${caught}/${POKEMON.length}${params.debug ? ' (debug)' : ''}`;
-    this.emptyBox.style.display = caught === 0 ? 'flex' : 'none';
+    this.titleText.replaceChildren(
+      `Nhà của bạn · ${inRoom}/${BALANCE.home.roomMax} bạn`,
+      ...(params.debug ? [h('span', { class: 'muted tag' }, '(debug)')] : []),
+    );
+    this.emptyBox.style.display = caught === 0 ? '' : 'none';
+    this.renderHint();
+  }
+
+  /** Dòng gợi ý ở đáy: chỉ khi chưa chọn ai và phòng có ít nhất một bạn. */
+  private renderHint() {
+    this.hint.style.display = !this.selected && this.actors.length > 0 ? '' : 'none';
   }
 
   private renderCard() {
@@ -397,22 +461,10 @@ export class HomeScene extends Phaser.Scene {
       this.card.style.display = 'none';
       return;
     }
-    this.card.style.display = 'flex';
+    this.card.style.display = '';
     if (!a.expressing) this.cardPortrait.set(a.id, a.def.idle[0]);
-    this.cardHint.textContent = this.arrived
-      ? 'Giữ phím 1–4 (hoặc làm động tác trước webcam) để vuốt ve.'
-      : `${a.def.name} đang ra giữa thảm...`;
-    this.card.replaceChildren(
-      this.cardPortrait.el,
-      h('div', { class: 'row', style: { justifyContent: 'space-between' } },
-        h('span', { style: { fontSize: '30px', color: 'var(--p-ui-border)' } }, a.def.name),
-        h('span', { class: 'muted' }, `#${a.def.dex}`)),
-      this.cardHearts,
-      this.cardScore,
-      h('div', { style: { fontSize: '20px' } }, a.def.personality),
-      this.cardHint,
-      h('button', { class: 'btn ghost', onclick: () => this.release() }, 'Thả ra chơi'),
-    );
+    this.cardName.textContent = a.def.name;
+    this.cardTrait.textContent = a.def.personality;
     this.renderCardStats();
   }
 
@@ -423,6 +475,7 @@ export class HomeScene extends Phaser.Scene {
     this.cardHearts.replaceChildren(hearts(f));
     this.cardScore.textContent = `Thân thiết ${f}/100`;
   }
+
 
   private go(scene: string) {
     this.input.enabled = false;

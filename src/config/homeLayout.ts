@@ -3,7 +3,7 @@ import type { Rect } from './encounterLayout';
 
 export const HOME_UI = {
   title: { x: 12, y: 10, w: 300, h: 46 },     // "Nhà của bạn" và số bạn
-  menu: { x: 324, y: 10, w: 624, h: 52 },     // Album, Trang trí, Ra đồng cỏ, Menu, Âm
+  menu: { x: 324, y: 10, w: 624, h: 52 },     // Album, Ra đồng cỏ, Menu, Âm
   // Hai khung bên trái chỉ hiện khi đã chọn một bạn
   card: { x: 12, y: 70, w: 248, h: 196 },     // ảnh, tên, tim, quà tiếp theo, nút thả ra
   gesture: { x: 12, y: 278, w: 248, h: 218 }, // khung "Đang nhận" và nút động tác

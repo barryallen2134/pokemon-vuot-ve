@@ -22,17 +22,17 @@ npm run assets     # tải lại sprite từ PMDCollab (chỉ cần khi đổi b
 
 | Phím | Động tác |
 | --- | --- |
-| 1 | Xoa đầu |
-| 2 | Gãi cằm |
-| 3 | Chọc má |
-| 4 | Ôm má |
-| 5 | Cụng tay / cầm bóng |
-| 6 | Xòe tay / thả bóng |
+| 1 | Gãi cằm |
+| 2 | Chọc má |
+| 3 | Ôm má |
+| 4 | Cụng tay / cầm bóng |
+| 5 | Xòe tay / thả bóng |
+| Thả phím | Nghỉ |
 | B | Lấy bóng (khi tin tưởng từ 60) |
-| Esc | Quay lại vuốt ve / đóng Album |
+| Esc | Quay lại vuốt ve / đóng Album / thả bạn đang chọn ở nhà |
 | ← → | Cuộn đồng cỏ (hoặc kéo chuột, hoặc nút hai bên mép) |
 
-Giữ phím khoảng nửa giây thì mới tính. Ném bóng: giữ 5 rồi nhanh chóng chuyển sang giữ 6. Có thể giữ các nút trong khung "Động tác" thay cho phím.
+Giữ phím khoảng nửa giây thì mới tính. Ném bóng: giữ 4 rồi nhanh chóng chuyển sang giữ 5. Có thể giữ các nút trong khung "Động tác" thay cho phím.
 
 ## Cấu trúc
 
@@ -47,7 +47,7 @@ src/logic/rules.ts        công thức thuần (có test)
 src/behaviors/            cách di chuyển ngoài đồng cỏ của từng con
 src/scenes/               Boot, Title, Meadow, Encounter, Home, Credits, SpriteLab
 src/sprites/              đọc spritesheet PMD, nền và hình pixel vẽ bằng code, hiệu ứng
-src/state/                save.ts + saveData.ts (localStorage phiên bản 2, tự chuyển save cũ), runtime.ts, params.ts
+src/state/                save.ts + saveData.ts (localStorage phiên bản 3, tự chuyển save cũ), runtime.ts, params.ts
 src/audio/sfx.ts          âm thanh 8-bit bằng Web Audio
 src/ui/                   giao diện HTML đặt trên canvas
 ```

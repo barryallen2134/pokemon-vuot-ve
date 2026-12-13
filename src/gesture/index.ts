@@ -244,7 +244,7 @@ function showReading(r: GestureReading) {
   if (params.lab) showScores(r.scores);
 }
 
-/** Phòng thử sprite (?lab=1): xác suất của cả 7 nhãn từ webcam. */
+/** Phòng thử sprite (?lab=1): xác suất của cả 6 nhãn từ webcam. */
 function showScores(scores: GestureReading['scores']) {
   const box = document.getElementById('gp-scores');
   if (!box) return;

@@ -31,7 +31,7 @@ Bản nâng cấp này dành cho game đã làm theo `docs/SPEC.md`. Làm xong, 
 | Màu | Chưa quy định | Bảng màu ban ngày ở mục 4 |
 | Phòng ở nhà | Hiện mọi con đã bắt | Tối đa 6 con trong phòng, đổi con qua album |
 
-**Không đổi:** 7 nhãn động tác, `types.ts`, `engine.ts`, các con số cân bằng và chỗ cắm Teachable Machine. Model đã train hoặc sắp train vẫn dùng được, vì model nhận diện bàn tay chứ không nhận diện Pokémon.
+**Không đổi:** 7 nhãn động tác (sau này `docs/NANG-CAP-NHA.md` bỏ `xoa_dau`, còn 6 nhãn), `types.ts`, `engine.ts`, các con số cân bằng và chỗ cắm Teachable Machine. Model đã train hoặc sắp train vẫn dùng được, vì model nhận diện bàn tay chứ không nhận diện Pokémon.
 
 **Vì sao 2.5D chứ không phải 3D thật:** sprite PMDCollab là hình 2D. Chuyển sang engine 3D phải viết lại các màn chơi, camera và phần bấm chọn. 2.5D dùng nền nhiều lớp, bóng và khối giả, nên vẫn giữ được code hiện tại.
 
@@ -46,26 +46,26 @@ Cả 7 con đã được kiểm tra trên kho [SpriteCollab](https://github.com/
 | Bulbasaur | 0001 | Hiền, thích phơi nắng | `gai_cam` | `cung_tay` | Ngồi sưởi nắng, thỉnh thoảng đi chậm | Dễ |
 | Squirtle | 0007 | Nghịch, thích thể hiện | `cung_tay` | `om_ma` | Đi quanh bờ ao | Dễ |
 | Togepi | 0175 | Em bé, mau khóc | `om_ma` | `cung_tay` | Lạch bạch đi theo con gần nhất | Dễ |
-| Piplup | 0393 | Kiêu hãnh | `xoa_dau` | `choc_ma` | Đi oai vệ, lâu lâu dừng tạo dáng | Vừa |
-| Meowth | 0052 | Tinh ranh, mê đồ lấp lánh | `gai_cam` | `xoa_dau` | Chạy đến các điểm lấp lánh trên cỏ | Vừa |
-| Mimikyu | 0778 | Cô đơn, muốn được ôm | `om_ma` | `xoa_dau` | Đứng dưới bóng cây, lùi lại khi chuột đến gần | Vừa |
+| Piplup | 0393 | Kiêu hãnh | `om_ma` | `choc_ma` | Đi oai vệ, lâu lâu dừng tạo dáng | Vừa |
+| Meowth | 0052 | Tinh ranh, mê đồ lấp lánh | `gai_cam` | `om_ma` | Chạy đến các điểm lấp lánh trên cỏ | Vừa |
+| Mimikyu | 0778 | Cô đơn, muốn được ôm | `om_ma` | `choc_ma` | Đứng dưới bóng cây, lùi lại khi chuột đến gần | Vừa |
 | Mew | 0151 | Ham chơi, bí ẩn | `choc_ma` | `gai_cam` | Bay lượn hình số 8 | Khó |
 
-Tính cả 14 con, mỗi động tác có 2–3 con thích và 2–3 con ghét. Người chơi không thể dùng một động tác cho tất cả.
+Tính cả 14 con, mỗi động tác vuốt ve có 3–4 con thích và 3–4 con ghét (bảng đủ 14 con ở mục 2 của `docs/NANG-CAP-NHA.md`). Người chơi không thể dùng một động tác cho tất cả.
 
 ### Biểu cảm
 
 Mỗi ô gồm **chân dung + animation**, đúng tên file trên PMDCollab.
 
-| Pokémon | `xoa_dau` | `gai_cam` | `choc_ma` | `om_ma` | `cung_tay` |
-| --- | --- | --- | --- | --- | --- |
-| Bulbasaur | Happy + Nod | Joyous + Hop | Surprised + Shake | Inspired + Sit | Worried + Cringe |
-| Squirtle | Happy + Nod | Inspired + LookUp | Angry + Rotate | Worried + Withdraw | Joyous + Pose |
-| Togepi | Happy + Rotate | Inspired + Appeal | Surprised + Hop | Joyous + Dance | Crying + Hurt |
-| Piplup | Joyous + Pose | Happy + Nod | Angry + Attack | Teary-Eyed + Sit | Determined + Charge |
-| Meowth | Angry + Swing | Joyous + Laying | Surprised + Hop | Sigh + Sit | Determined + MultiStrike |
-| Mimikyu | Angry + Strike | Stunned + Idle | Worried + Rotate | Joyous + Hop | Determined + Charge |
-| Mew | Happy + Nod | Angry + Cringe | Joyous + Twirl | Inspired + Float | Surprised + TumbleBack |
+| Pokémon | `gai_cam` | `choc_ma` | `om_ma` | `cung_tay` |
+| --- | --- | --- | --- | --- |
+| Bulbasaur | Joyous + Hop | Surprised + Shake | Inspired + Sit | Worried + Cringe |
+| Squirtle | Inspired + LookUp | Angry + Rotate | Worried + Withdraw | Joyous + Pose |
+| Togepi | Inspired + Appeal | Surprised + Hop | Joyous + Dance | Crying + Hurt |
+| Piplup | Happy + Nod | Angry + Attack | Joyous + Pose | Determined + Charge |
+| Meowth | Joyous + Laying | Surprised + Hop | Angry + Swing | Determined + MultiStrike |
+| Mimikyu | Stunned + Idle | Angry + Strike | Joyous + Hop | Determined + Charge |
+| Mew | Angry + Cringe | Joyous + Twirl | Inspired + Float | Surprised + TumbleBack |
 
 Khi không có động tác: Normal + Idle.
 
@@ -379,13 +379,13 @@ Home:
 ## 7. Checklist cuối
 
 - [ ] 14 Pokémon đều xuất hiện, bấm được và bắt được
-- [ ] 70 cặp biểu cảm (14 con × 5 động tác) đã xem trong `?lab=1`
+- [ ] 56 cặp biểu cảm (14 con × 4 động tác) đã xem trong `?lab=1`
 - [ ] Pokémon nhìn rõ khi đứng cách màn hình 2 m
 - [ ] Cuộn đồng cỏ thấy rõ các lớp xa gần, bóng đổ cùng hướng
 - [ ] Không còn mảng tối hay bóng đen
 - [ ] Save cũ mở được, hiện đúng số trên 14
-- [ ] Phím 1–6 vẫn chơi được, khung webcam vẫn còn chỗ
-- [ ] Nếu đã có model: 7 nhãn cũ vẫn nhận đúng, không phải train lại
+- [ ] Phím 1–5 vẫn chơi được, khung webcam vẫn còn chỗ
+- [ ] Nếu đã có model: 6 nhãn vẫn nhận đúng, không phải train lại
 - [ ] Credits đủ tên người vẽ của 14 con, có giấy phép CC BY-NC 4.0
 
 ## Nguồn

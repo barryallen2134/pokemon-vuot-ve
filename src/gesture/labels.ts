@@ -1,4 +1,4 @@
-// Tên tiếng Việt của 7 nhãn động tác, dùng cho chữ hiện cho người chơi trong khung động tác.
+// Tên tiếng Việt của 6 nhãn động tác, dùng cho chữ hiện cho người chơi trong khung động tác.
 // Nhãn gốc (gai_cam, khong_lam_gi...) chỉ hiện ở phòng thử sprite ?lab=1.
 import type { GestureLabel } from './types';
 

@@ -74,7 +74,7 @@ export interface Score {
 }
 
 export class TeachableSource implements GestureSource {
-  /** Xác suất của 7 nhãn ở lần đoán gần nhất, theo thứ tự LABELS. */
+  /** Xác suất của 6 nhãn ở lần đoán gần nhất, theo thứ tự LABELS. */
   scores: Score[] = [];
   private webcam: any = null;
   private running = false;

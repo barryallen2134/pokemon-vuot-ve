@@ -2,11 +2,11 @@
 import type { GestureLabel, Prediction } from './types';
 
 export const TUNING = {
-  threshold: 0.85,    // độ tin cậy tối thiểu
+  threshold: 0.8,     // độ tin cậy tối thiểu
   petHoldMs: 500,     // giữ bao lâu mới tính là vuốt ve
   petCooldownMs: 1500,
   throwHoldMs: 200,   // ném cần nhanh hơn vuốt ve
-  throwWindowMs: 1000, // từ lúc nắm tay đến lúc xòe tay
+  throwWindowMs: 1200, // từ lúc nắm tay đến lúc xòe tay
 };
 
 export class GestureEngine {

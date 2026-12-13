@@ -6,7 +6,7 @@ import type { GestureLabel } from '../gesture/types';
 import { afterMiss, applyTrust, canTakeBall, reactionTo, rollCatch, trustDelta } from '../logic/rules';
 import { Actor } from '../sprites/actor';
 import { GROUND_TOP, WORLD_PIXEL } from '../sprites/meadowArt';
-import { ENCOUNTER_HAND, ENCOUNTER_SPOT, ENCOUNTER_UI, type Rect } from '../config/encounterLayout';
+import { ENCOUNTER_HAND, ENCOUNTER_SPOT, ENCOUNTER_UI } from '../config/encounterLayout';
 import { MEADOW_LAYOUT } from '../config/meadowLayout';
 import { SCALE, VIEW, spriteY } from '../config/view';
 import { SHADOW_ALPHA, hex } from '../config/palette';
@@ -17,7 +17,7 @@ import { DIR } from '../sprites/pmd';
 import { markFled } from '../state/runtime';
 import { save } from '../state/save';
 import { sfx } from '../audio/sfx';
-import { h, mountUI } from '../ui/dom';
+import { h, mountUI, placeRect } from '../ui/dom';
 import { icon, muteButton, portrait, scoreBar } from '../ui/hud';
 
 type State = 'petting' | 'aiming' | 'throwing' | 'shaking' | 'caught' | 'escaped';
@@ -520,19 +520,9 @@ export class EncounterScene extends Phaser.Scene {
   // Giao diện
   // ---------------------------------------------------------------------------
 
-  /**
-   * Năm khối giao diện, vị trí lấy từ ENCOUNTER_UI (docs/FIX-ENCOUNTER.md mục 2).
-   * h() gán style bằng Object.assign nên không đặt được biến CSS: dùng setProperty.
-   */
+  /** Năm khối giao diện, vị trí lấy từ ENCOUNTER_UI (docs/FIX-ENCOUNTER.md mục 2). */
   private buildHud() {
     const def = this.actor.def;
-    const place = <T extends HTMLElement>(el: T, r: Rect): T => {
-      el.style.setProperty('--x', `${r.x}px`);
-      el.style.setProperty('--y', `${r.y}px`);
-      el.style.setProperty('--w', `${r.w}px`);
-      el.style.setProperty('--h', `${r.h}px`);
-      return el;
-    };
 
     // Tên · độ khó, bóng còn lại; thanh tin tưởng có mốc là quả bóng; tính cách
     const trust = scoreBar(228, BALANCE.ballThreshold, 'ball');
@@ -541,7 +531,7 @@ export class EncounterScene extends Phaser.Scene {
     const balls = h('div', { class: 'balls', title: 'Bóng còn lại' });
     mountUI(
       this,
-      place(
+      placeRect(
         h('div', { class: 'enc panel enc-status' },
           h('div', { class: 'top' },
             h('span', { class: 'name' }, `${def.name} · ${DIFFICULTY_NAMES[def.difficulty]}`),
@@ -553,14 +543,14 @@ export class EncounterScene extends Phaser.Scene {
     );
 
     const leave = h('button', { class: 'btn ghost', onclick: () => this.leave() }, 'Rời đi');
-    mountUI(this, place(h('div', { class: 'enc enc-menu' }, muteButton(), leave), ENCOUNTER_UI.menu));
+    mountUI(this, placeRect(h('div', { class: 'enc enc-menu' }, muteButton(), leave), ENCOUNTER_UI.menu));
 
     const p = portrait(this.id, def.idle[0], SCALE.portrait);
-    mountUI(this, place(h('div', { class: 'enc panel enc-portrait' }, p.el), ENCOUNTER_UI.portrait));
+    mountUI(this, placeRect(h('div', { class: 'enc panel enc-portrait' }, p.el), ENCOUNTER_UI.portrait));
 
     const hint = h('div', { class: 'text', role: 'status', 'aria-live': 'polite' });
     const actions = h('div', { class: 'actions' });
-    const bottom = mountUI(this, place(h('div', { class: 'enc panel enc-message' }, hint, actions), ENCOUNTER_UI.message));
+    const bottom = mountUI(this, placeRect(h('div', { class: 'enc panel enc-message' }, hint, actions), ENCOUNTER_UI.message));
 
     this.ui = { portrait: p, trust, trustText, balls, leave, hint, actions, bottom };
     this.renderTrust();

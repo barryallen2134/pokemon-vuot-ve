@@ -34,66 +34,65 @@ Game web 2D pixel: gặp 14 Pokémon hoang dã, làm quen bằng động tác ta
 | Khung hình | Canvas 960×540, `Scale.FIT` | Vừa khít màn hình, giữ tỉ lệ 16:9; sprite phóng theo số nguyên (xem `src/config/view.ts`) |
 | Giao diện | HTML/CSS đặt trên canvas | Nút, thanh điểm và khung webcam dễ làm và nét hơn |
 | Font | VT323 (Google Fonts) | Kiểu pixel, có dấu tiếng Việt |
-| Lưu tiến trình | localStorage, save phiên bản 2 | Không cần server hay tài khoản; save phiên bản 1 tự chuyển lên |
+| Lưu tiến trình | localStorage, save phiên bản 3 | Không cần server hay tài khoản; save phiên bản 1 và 2 tự chuyển lên |
 | Nhận diện tay | Bàn phím trước, Teachable Machine sau | Hai nguồn dùng chung một giao diện code |
 
 ## 2. Luật chơi
 
 ### Động tác
 
-Có 7 nhãn. Tên nhãn phải giống hệt nhau trong code và trên Teachable Machine.
+Có 6 nhãn, khớp 6 class của model "Vuốt Pokemon v3" (đã bỏ `xoa_dau`, xem `docs/NANG-CAP-NHA.md` mục 2). Tên class trên Teachable Machine khác nhãn thì đổi qua `classMap` trong `src/config/teachable.ts`.
 
 | Nhãn | Động tác | Dáng tay trước webcam | Phím tạm |
 | --- | --- | --- | --- |
-| `xoa_dau` | Xoa đầu | Bàn tay xòe, úp xuống, nằm ngang | 1 |
-| `gai_cam` | Gãi cằm | Lòng bàn tay ngửa, các ngón cong như móc | 2 |
-| `choc_ma` | Chọc má | Chỉ giơ ngón trỏ, hướng ngang | 3 |
-| `om_ma` | Ôm má | Hai tay khum như nâng khuôn mặt | 4 |
-| `cung_tay` | Cụng tay, cầm bóng | Nắm đấm hướng vào camera | 5 |
-| `xoe_tay` | Thả bóng | Lòng bàn tay hướng vào camera, ngón chỉ lên | 6 |
-| `khong_lam_gi` | Không làm gì | Không có tay trong khung | Không bấm |
+| `gai_cam` | Gãi cằm | Lòng bàn tay ngửa, các ngón cong như móc | 1 |
+| `choc_ma` | Chọc má | Chỉ giơ ngón trỏ, hướng ngang | 2 |
+| `om_ma` | Ôm má | Hai tay khum như nâng khuôn mặt | 3 |
+| `cung_tay` | Cụng tay, cầm bóng | Nắm đấm hướng vào camera | 4 |
+| `xoe_tay` | Xòe tay, thả bóng | Lòng bàn tay hướng vào camera, ngón chỉ lên | 5 |
+| `khong_lam_gi` | Nghỉ | Hạ tay xuống hoặc để tay ra ngoài khung | Thả phím |
 
 ### 14 Pokémon
 
 | Pokémon | Số | Tính cách | Thích | Ghét | Ngoài đồng cỏ | Độ khó |
 | --- | --- | --- | --- | --- | --- | --- |
 | Eevee | 0133 | Nhút nhát, quấn người | `om_ma` | `choc_ma` | Nấp sau bụi cỏ, ló ra | Dễ |
-| Psyduck | 0054 | Ngơ ngác | `xoa_dau` | `om_ma` | Đứng yên, phản ứng trễ 1 giây | Dễ |
-| Jigglypuff | 0039 | Điệu, hay dỗi | `choc_ma` | `xoa_dau` | Nhảy tưng tưng một chỗ | Dễ |
+| Psyduck | 0054 | Ngơ ngác | `choc_ma` | `om_ma` | Đứng yên, phản ứng trễ 1 giây | Dễ |
+| Jigglypuff | 0039 | Điệu, hay dỗi | `choc_ma` | `gai_cam` | Nhảy tưng tưng một chỗ | Dễ |
 | Pikachu | 0025 | Năng động | `gai_cam` | `choc_ma` | Chạy nhanh, đổi hướng liên tục | Vừa |
 | Charmander | 0004 | Háo thắng | `cung_tay` | `gai_cam` | Đi tuần qua lại | Vừa |
-| Snorlax | 0143 | Lười | `xoa_dau` | `cung_tay` | Ngủ chắn giữa đường | Vừa |
+| Snorlax | 0143 | Lười | `gai_cam` | `cung_tay` | Ngủ chắn giữa đường | Vừa |
 | Gengar | 0094 | Tinh nghịch | `cung_tay` | `om_ma` | Hiện 4 giây, ẩn 2 giây | Khó |
 | Bulbasaur | 0001 | Hiền, thích phơi nắng | `gai_cam` | `cung_tay` | Ngồi sưởi nắng, thỉnh thoảng đi chậm | Dễ |
 | Squirtle | 0007 | Nghịch, thích thể hiện | `cung_tay` | `om_ma` | Đi quanh bờ ao | Dễ |
 | Togepi | 0175 | Em bé, mau khóc | `om_ma` | `cung_tay` | Lạch bạch đi theo con gần nhất | Dễ |
-| Piplup | 0393 | Kiêu hãnh | `xoa_dau` | `choc_ma` | Đi oai vệ, lâu lâu dừng tạo dáng | Vừa |
-| Meowth | 0052 | Tinh ranh, mê đồ lấp lánh | `gai_cam` | `xoa_dau` | Chạy đến các điểm lấp lánh trên cỏ | Vừa |
-| Mimikyu | 0778 | Cô đơn, muốn được ôm | `om_ma` | `xoa_dau` | Đứng dưới bóng cây, lùi lại khi chuột đến gần | Vừa |
+| Piplup | 0393 | Kiêu hãnh | `om_ma` | `choc_ma` | Đi oai vệ, lâu lâu dừng tạo dáng | Vừa |
+| Meowth | 0052 | Tinh ranh, mê đồ lấp lánh | `gai_cam` | `om_ma` | Chạy đến các điểm lấp lánh trên cỏ | Vừa |
+| Mimikyu | 0778 | Cô đơn, muốn được ôm | `om_ma` | `choc_ma` | Đứng dưới bóng cây, lùi lại khi chuột đến gần | Vừa |
 | Mew | 0151 | Ham chơi, bí ẩn | `choc_ma` | `gai_cam` | Bay lượn hình số 8 | Khó |
 
-Không hiện sẵn động tác thích hay ghét. Người chơi đoán qua biểu cảm. Tính cả 14 con, mỗi động tác có 2–3 con thích và 2–3 con ghét. Mỗi cách di chuyển ngoài đồng cỏ là một file trong `src/behaviors/`.
+Không hiện sẵn động tác thích hay ghét. Người chơi đoán qua biểu cảm. Tính cả 14 con, mỗi động tác vuốt ve có 3–4 con thích và 3–4 con ghét. Động tác thích luôn ra biểu cảm vui, động tác ghét ra biểu cảm giận hoặc lo. Mỗi cách di chuyển ngoài đồng cỏ là một file trong `src/behaviors/`.
 
 ### Biểu cảm
 
 Mỗi ô gồm **chân dung + animation**, đúng tên file trên PMDCollab.
 
-| Pokémon | `xoa_dau` | `gai_cam` | `choc_ma` | `om_ma` | `cung_tay` |
-| --- | --- | --- | --- | --- | --- |
-| Eevee | Happy + TailWhip | Joyous + Laying | Angry + Rotate | Inspired + Hop | Worried + LookUp |
-| Psyduck | Happy + Pose | Stunned + Idle | Crying + Hurt | Dizzy + Rotate | Determined + Charge |
-| Jigglypuff | Angry + Withdraw | Happy + Nod | Joyous + Hop | Inspired + Rotate | Surprised + TumbleBack |
-| Pikachu | Joyous + Hop | Happy + Nod | Surprised + Shock | Teary-Eyed + Sit | Determined + Charge |
-| Charmander | Happy + Nod | Angry + Rotate | Shouting + Attack | Teary-Eyed + Sit | Joyous + Hop |
-| Snorlax | Happy + Sleep | Joyous + Sleep | Stunned + Idle | Sigh + Idle | Angry + Stomp |
-| Gengar | Surprised + LookUp | Happy + Nod | Determined + Swing | Worried + Sink | Joyous + Hop |
-| Bulbasaur | Happy + Nod | Joyous + Hop | Surprised + Shake | Inspired + Sit | Worried + Cringe |
-| Squirtle | Happy + Nod | Inspired + LookUp | Angry + Rotate | Worried + Withdraw | Joyous + Pose |
-| Togepi | Happy + Rotate | Inspired + Appeal | Surprised + Hop | Joyous + Dance | Crying + Hurt |
-| Piplup | Joyous + Pose | Happy + Nod | Angry + Attack | Teary-Eyed + Sit | Determined + Charge |
-| Meowth | Angry + Swing | Joyous + Laying | Surprised + Hop | Sigh + Sit | Determined + MultiStrike |
-| Mimikyu | Angry + Strike | Stunned + Idle | Worried + Rotate | Joyous + Hop | Determined + Charge |
-| Mew | Happy + Nod | Angry + Cringe | Joyous + Twirl | Inspired + Float | Surprised + TumbleBack |
+| Pokémon | `gai_cam` | `choc_ma` | `om_ma` | `cung_tay` |
+| --- | --- | --- | --- | --- |
+| Eevee | Joyous + Laying | Angry + Rotate | Inspired + Hop | Worried + LookUp |
+| Psyduck | Stunned + Idle | Happy + Pose | Dizzy + Rotate | Determined + Charge |
+| Jigglypuff | Angry + Withdraw | Joyous + Hop | Inspired + Rotate | Surprised + TumbleBack |
+| Pikachu | Happy + Nod | Surprised + Shock | Teary-Eyed + Sit | Determined + Charge |
+| Charmander | Angry + Rotate | Shouting + Attack | Teary-Eyed + Sit | Joyous + Hop |
+| Snorlax | Joyous + Sleep | Stunned + Idle | Sigh + Idle | Angry + Stomp |
+| Gengar | Happy + Nod | Determined + Swing | Worried + Sink | Joyous + Hop |
+| Bulbasaur | Joyous + Hop | Surprised + Shake | Inspired + Sit | Worried + Cringe |
+| Squirtle | Inspired + LookUp | Angry + Rotate | Worried + Withdraw | Joyous + Pose |
+| Togepi | Inspired + Appeal | Surprised + Hop | Joyous + Dance | Crying + Hurt |
+| Piplup | Happy + Nod | Angry + Attack | Joyous + Pose | Determined + Charge |
+| Meowth | Joyous + Laying | Surprised + Hop | Angry + Swing | Determined + MultiStrike |
+| Mimikyu | Stunned + Idle | Angry + Strike | Joyous + Hop | Determined + Charge |
+| Mew | Angry + Cringe | Joyous + Twirl | Inspired + Float | Surprised + TumbleBack |
 
 Khi không có động tác: chân dung Normal + Idle. Riêng Snorlax: Normal + Sleep.
 
@@ -121,7 +120,7 @@ Khi không có động tác: chân dung Normal + Idle. Riêng Snorlax: Normal + 
 - Canvas 960×540, đồng cỏ rộng 1920. Cỡ phóng sprite luôn là số nguyên: đồng cỏ 3, 4 hoặc 5 theo xa gần (`depthScale`), trong phòng 4, làm quen và con đang chọn ở nhà 6, chân dung 4. Bảng đầy đủ ở mục 3 của `docs/UPGRADE.md`.
 - `y` của mỗi con là chỗ chân chạm đất (`groundY`). Xa gần, bóng đổ và thứ tự vẽ đều tính từ số này.
 - Nền đồng cỏ gồm nhiều lớp trôi theo tốc độ khác nhau khi cuộn, bảng màu ban ngày trong `src/config/palette.ts`. Mọi hình nền vẽ một lần lúc tải, không vẽ lại mỗi khung hình.
-- Save phiên bản 2 có thêm danh sách con trong phòng. Save phiên bản 1 (7 con) mở được: giữ con đã bắt và thân thiết, tự xếp tối đa 6 con vào phòng; người đã bắt đủ 7 con cũ thấy 7/14 và không hiện màn chúc mừng.
+- Save phiên bản 3 có thêm quà trang trí (món đã mở, món đặt ở từng ô); mở bản v1 hoặc v2 thì các món đã đủ tim được mở luôn. Save phiên bản 2 có thêm danh sách con trong phòng. Save phiên bản 1 (7 con) mở được: giữ con đã bắt và thân thiết, tự xếp tối đa 6 con vào phòng; người đã bắt đủ 7 con cũ thấy 7/14 và không hiện màn chúc mừng.
 
 ### Giao diện màn Làm quen
 
@@ -130,7 +129,7 @@ Chi tiết ở `docs/FIX-ENCOUNTER.md`, file đó thắng SPEC và UPGRADE ở p
 - Pokémon đứng giữa màn hình trên ụ cỏ, `groundY` 340 (`ENCOUNTER_SPOT`). Không bảng nào che Pokémon, ụ cỏ hoặc bóng đang cầm.
 - Năm khối: trạng thái (tên · độ khó, bóng còn lại, thanh tin tưởng, tính cách) ở góc trái trên; nút âm thanh và "Rời đi" ở góc phải trên; chân dung biểu cảm ở góc trái dưới; khung lời dẫn ở giữa phía dưới; khung động tác ở góc phải dưới. Vị trí chỉ sửa trong `src/config/encounterLayout.ts`.
 - Mốc 60 là hình quả bóng trên thanh tin tưởng. Mỗi bước có một lời dẫn và tối đa một nút vàng trong khung lời dẫn. Bắt được hoặc bỏ chạy thì kết quả hiện ngay trong khung lời dẫn.
-- Khung động tác nằm trong canvas và phóng cùng canvas, nên canvas không đổi cỡ khi vào màn. Khung chỉ dùng chữ cho người chơi (tên tiếng Việt, "Chưa có"); nhãn gốc và phần trăm chỉ hiện ở `?lab=1`. Lúc nhắm, nút 5 và 6 sáng, nút 1–4 mờ.
+- Khung động tác nằm trong canvas và phóng cùng canvas, nên canvas không đổi cỡ khi vào màn. Khung chỉ dùng chữ cho người chơi (tên tiếng Việt, "Nghỉ"); nhãn gốc và phần trăm chỉ hiện ở `?lab=1`. Lúc nhắm, nút 4 và 5 sáng, nút 1–3 mờ.
 
 ## 3. Sprite từ PMDCollab
 
@@ -178,7 +177,7 @@ Trang [sprites.pmdcollab.org](https://sprites.pmdcollab.org/) cho dùng miễn p
 Màn chơi không biết động tác đến từ bàn phím hay webcam. Nhờ vậy, thay nguồn động tác không ảnh hưởng đến game.
 
 ```text
-KeyboardSource  (phím 1-6, dùng ngay) ──┐
+KeyboardSource  (phím 1-5, dùng ngay) ──┐
                                         ├──> GestureEngine ──> Các màn chơi
 TeachableSource (webcam, cắm sau)     ──┘    lọc độ tin cậy     chỉ nghe onPet
                                              chống nhấp nháy    và onThrow
@@ -212,7 +211,7 @@ Chép nguyên hai file này vào dự án và không cho AI tự đổi.
 ```ts
 // src/gesture/types.ts
 export const LABELS = [
-  'xoa_dau', 'gai_cam', 'choc_ma', 'om_ma',
+  'gai_cam', 'choc_ma', 'om_ma',
   'cung_tay', 'xoe_tay', 'khong_lam_gi',
 ] as const;
 export type GestureLabel = (typeof LABELS)[number];
@@ -234,11 +233,11 @@ export interface GestureSource {
 import type { GestureLabel, Prediction } from './types';
 
 export const TUNING = {
-  threshold: 0.85,    // độ tin cậy tối thiểu
+  threshold: 0.8,     // độ tin cậy tối thiểu
   petHoldMs: 500,     // giữ bao lâu mới tính là vuốt ve
   petCooldownMs: 1500,
   throwHoldMs: 200,   // ném cần nhanh hơn vuốt ve
-  throwWindowMs: 1000, // từ lúc nắm tay đến lúc xòe tay
+  throwWindowMs: 1200, // từ lúc nắm tay đến lúc xòe tay
 };
 
 export class GestureEngine {
@@ -337,13 +336,13 @@ Thêm lệnh npm run assets.
 - Canh sprite theo tâm khung để đổi animation khác cỡ không bị giật vị trí.
 ```
 
-**Kiểm tra:** bấm đủ 7 con × 5 động tác. Hướng "phải" phải nhìn sang phải. Biểu cảm nào không hợp thì sửa trong `pokemon.ts` và trong bảng của SPEC ngay ở bước này.
+**Kiểm tra:** bấm đủ 7 con × 4 động tác. Hướng "phải" phải nhìn sang phải. Biểu cảm nào không hợp thì sửa trong `pokemon.ts` và trong bảng của SPEC ngay ở bước này.
 
 ### Bước 4: Nguồn động tác tạm
 
 ```text
 Đọc docs/SPEC.md. Làm phần nhập động tác theo SPEC.
-- keyboardSource.ts: implement GestureSource. Giữ phím 1-6 hoặc giữ nút trên màn hình thì phát Prediction mỗi 100 ms với confidence 1; không giữ gì thì phát khong_lam_gi.
+- keyboardSource.ts: implement GestureSource. Giữ phím 1-5 hoặc giữ nút trên màn hình thì phát Prediction mỗi 100 ms với confidence 1; không giữ gì thì phát khong_lam_gi.
 - src/config/teachable.ts: export const TEACHABLE = { modelUrl: '' }.
 - src/gesture/index.ts: hàm createGestureSource(). modelUrl trống thì trả về KeyboardSource. Để sẵn nhánh cho TeachableSource, hiện tại ném lỗi "Chưa cài TeachableSource".
 - Nếu tạo nguồn webcam hoặc start() bị lỗi, gọi stop() rồi tự chuyển về KeyboardSource và hiện thông báo.
@@ -351,7 +350,7 @@ Thêm lệnh npm run assets.
 - Viết test bằng vitest cho GestureEngine: giữ 400 ms không tính; giữ 2500 ms tính 2 lần; confidence 0.7 không tính; nắm rồi xòe thì ném; nắm, chờ 1,5 giây rồi xòe thì không ném; chỉ xòe thì không ném.
 ```
 
-**Kiểm tra:** 6 test đều đạt. Giữ phím 1, nhãn hiện `xoa_dau`.
+**Kiểm tra:** 6 test đều đạt. Giữ phím 1, nhãn hiện `gai_cam`.
 
 ### Bước 5: Màn Ở nhà
 
@@ -396,7 +395,7 @@ Thêm lệnh npm run assets.
 Bóng vẽ pixel bằng code.
 ```
 
-**Kiểm tra:** với bàn phím, giữ 5 rồi nhanh chóng giữ 6 để ném. Thử đủ ba kết cục: bắt được, trượt, bỏ chạy. Thử Snorlax (tăng chậm) và Charmander (thích cụng tay).
+**Kiểm tra:** với bàn phím, giữ 4 rồi nhanh chóng giữ 5 để ném. Thử đủ ba kết cục: bắt được, trượt, bỏ chạy. Thử Snorlax (tăng chậm) và Charmander (thích cụng tay).
 
 ### Bước 8: Lưu tiến trình, âm thanh, Credits
 
@@ -519,7 +518,7 @@ File này dùng thư viện chính thức [@teachablemachine/image](https://npmj
 | Biểu cảm nhảy loạn | Tăng `threshold` lên 0,9 hoặc `petHoldMs` lên 700 |
 | Làm đúng mà game không nhận | Giảm `threshold` xuống 0,75, sau đó thu thêm ảnh |
 | Ném hay bị hụt | Tăng `throwWindowMs` lên 1500 |
-| Nhầm `xoa_dau` với `xoe_tay` | Thu thêm ảnh cho hai class này, không chỉnh số |
+| Hay nhầm hai động tác với nhau | Thu thêm ảnh cho hai class đó, không chỉnh số |
 
 ## 7. Lỗi hay gặp và checklist demo
 

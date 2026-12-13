@@ -396,6 +396,22 @@ table.guide td {
 .enc-message.wide { width: 758px; }
 .enc-message.wide .actions { flex-direction: row; gap: 10px; }
 
+/* ---------- Màn Ở nhà (docs/NANG-CAP-NHA.md mục 4), vị trí lấy từ HOME_UI ---------- */
+.home { position: absolute; left: var(--x); top: var(--y); width: var(--w); height: var(--h); }
+.home-title { display: flex; align-items: center; padding: 4px 12px 2px; font-size: 24px; white-space: nowrap; overflow: hidden; }
+.home-title .tag { font-size: 18px; margin-left: 6px; }
+.home-menu { display: flex; justify-content: flex-end; align-items: flex-start; gap: 8px; }
+.home-hint { width: auto; max-width: var(--w); display: flex; align-items: center; padding: 4px 12px 2px; font-size: 20px; white-space: nowrap; }
+.home-empty { display: flex; align-items: center; justify-content: center; }
+.home-empty .panel { width: 400px; align-items: center; font-size: 24px; line-height: 1.15; }
+.home-card { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; }
+.home-card .top { display: flex; gap: 10px; align-items: center; }
+.home-card .info { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.home-card .name { font-size: 26px; color: var(--p-ui-border); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.home-card .score { font-size: 18px; color: var(--p-ui-border); white-space: nowrap; }
+.home-card .trait { flex: 1; min-height: 0; display: flex; align-items: center; font-size: 20px; line-height: 1.1; }
+.home-card .actions { display: flex; gap: 8px; align-items: center; }
+.home-card .btn { font-size: 22px; padding: 5px 12px 3px; margin-bottom: 0; }
 /* Khung động tác nằm trong canvas, phóng cùng tỉ lệ với canvas */
 body.dock-panel #gesture-panel {
   left: calc(var(--gx) * var(--z)); /* --gx, --gy, --gw, --gh lấy từ ENCOUNTER_UI.gesture */
@@ -525,7 +541,7 @@ body.dock-panel .kb-btn { font-size: 19px; padding: 3px 2px 1px; }
 #gp-keys .kb-note { display: none; }
 #gp-keys .kb-grid { padding: 0; }
 
-/* Phòng thử sprite: xác suất 7 nhãn */
+/* Phòng thử sprite: xác suất 6 nhãn */
 #gp-scores { display: flex; flex-direction: column; gap: 2px; margin-bottom: 6px; font-size: 15px; }
 #gp-scores[hidden] { display: none; }
 .gp-score { display: grid; grid-template-columns: 92px 1fr 36px; gap: 4px; align-items: center; }

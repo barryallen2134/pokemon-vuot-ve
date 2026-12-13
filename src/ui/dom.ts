@@ -1,5 +1,6 @@
 // Tiện ích nhỏ để dựng giao diện HTML đặt trên canvas.
 import type Phaser from 'phaser';
+import type { Rect } from '../config/encounterLayout';
 
 type Child = Node | string | number | null | undefined | false;
 type Attrs = Record<string, unknown>;
@@ -24,6 +25,18 @@ export function h<K extends keyof HTMLElementTagNameMap>(
     if (c == null || c === false) continue;
     el.append(c instanceof Node ? c : String(c));
   }
+  return el;
+}
+
+/**
+ * Đặt một khối giao diện vào ô `r` (tọa độ logic 960×540) bằng biến CSS --x --y --w --h.
+ * h() gán style bằng Object.assign nên không đặt được biến CSS: dùng setProperty.
+ */
+export function placeRect<T extends HTMLElement>(el: T, r: Rect): T {
+  el.style.setProperty('--x', `${r.x}px`);
+  el.style.setProperty('--y', `${r.y}px`);
+  el.style.setProperty('--w', `${r.w}px`);
+  el.style.setProperty('--h', `${r.h}px`);
   return el;
 }
 
@@ -58,7 +71,9 @@ export function confirmDialog(message: string, okText = 'Đồng ý', cancelText
       resolve(v);
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') close(false);
+      if (e.key !== 'Escape') return;
+      e.preventDefault(); // màn chơi thấy defaultPrevented thì không xử lý Esc lần nữa
+      close(false);
     };
     const ok = h('button', { class: 'btn danger', onclick: () => close(true) }, okText);
     const backdrop = h(

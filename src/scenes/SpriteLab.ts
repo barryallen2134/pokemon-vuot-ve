@@ -151,7 +151,7 @@ export class SpriteLabScene extends Phaser.Scene {
         this.refresh();
       }))),
       h('p', { class: 'muted', style: { margin: '8px 0 0', lineHeight: '1.15' } },
-        'Giữ phím 1–4 để thử nguồn động tác. Mở trang không có ?lab=1 để vào game.'),
+        'Giữ phím 1–5 để thử nguồn động tác. Mở trang không có ?lab=1 để vào game.'),
     );
   }
 }

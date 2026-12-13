@@ -9,7 +9,9 @@ let open: { el: HTMLElement; done: (v: CameraAnswer) => void } | null = null;
 function show(box: HTMLElement, onEsc: () => void, focus: HTMLElement) {
   const backdrop = h('div', { class: 'modal-backdrop camera-dialog' }, box);
   const onKey = (e: KeyboardEvent) => {
-    if (e.key === 'Escape') onEsc();
+    if (e.key !== 'Escape') return;
+    e.preventDefault(); // màn chơi thấy defaultPrevented thì không xử lý Esc lần nữa
+    onEsc();
   };
   window.addEventListener('keydown', onKey);
   uiRoot().append(backdrop);
