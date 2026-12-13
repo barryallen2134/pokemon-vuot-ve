@@ -26,3 +26,10 @@
 | --- | --- |
 | `?lab=1` | Mở phòng thử sprite |
 | `?debug=1` | Có sẵn cả 7 Pokémon ở nhà |
+
+## Teachable Machine
+
+- Model nằm trong `public/model/` (file tải về từ Teachable Machine), link đặt ở `src/config/teachable.ts`.
+- Tên class trên Teachable Machine khác nhãn game thì thêm vào `classMap` trong `src/config/teachable.ts`, không đổi tên nhãn trong code.
+- Webcam và phím 1–6 chạy cùng lúc (`src/gesture/combinedSource.ts`): đang giữ phím thì phím thắng. Khung "Đang nhận" ở `src/gesture/index.ts`.
+- Mở `?lab=1` để xem xác suất của cả 7 nhãn khi kiểm tra model.

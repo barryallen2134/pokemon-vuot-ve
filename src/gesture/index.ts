@@ -1,8 +1,10 @@
 // Điểm vào của phần nhận động tác. Màn chơi chỉ dùng `engine` (onPet, onThrow, setMode)
 // và không biết động tác đến từ bàn phím hay webcam.
 import { GestureEngine, TUNING } from './engine';
-import { KeyboardSource } from './keyboardSource';
-import type { GestureSource, Prediction } from './types';
+import { KEY_ORDER, KeyboardSource } from './keyboardSource';
+import { TeachableSource } from './teachableSource';
+import { CombinedSource, type GestureReading } from './combinedSource';
+import type { GestureLabel, GestureSource, Prediction } from './types';
 import { TEACHABLE } from '../config/teachable';
 import { toast } from '../ui/dom';
 import { relayout } from '../ui/stage';
@@ -12,30 +14,40 @@ import { GESTURE_NAMES } from './labels';
 
 export const engine = new GestureEngine();
 
-function webcamSlot(): HTMLElement {
-  return document.getElementById('webcam-slot')!;
+function cameraSlot(): HTMLElement {
+  return document.getElementById('gp-cam')!;
 }
 
-/** modelUrl trống thì dùng bàn phím. Khi có model, thay dòng ném lỗi theo mục 6 của SPEC. */
+function keysSlot(): HTMLElement {
+  return document.getElementById('gp-keys')!;
+}
+
+/** modelUrl trống thì chỉ dùng bàn phím. Có model thì webcam và bàn phím chạy cùng lúc. */
 export function createGestureSource(): GestureSource {
-  if (!TEACHABLE.modelUrl) return new KeyboardSource(webcamSlot());
-  throw new Error('Chưa cài TeachableSource');
+  const keyboard = new KeyboardSource(keysSlot());
+  if (!TEACHABLE.modelUrl) return keyboard;
+  return new CombinedSource(new TeachableSource(TEACHABLE.modelUrl, cameraSlot(), TEACHABLE.classMap), keyboard, showReading);
 }
 
 let source: GestureSource | null = null;
 let starting: Promise<void> | null = null;
 
-function handle(p: Prediction) {
+/** Nguồn chỉ có bàn phím: tự báo cho khung "Đang nhận". */
+function handleKeyboard(p: Prediction) {
   engine.push(p);
-  updatePanel(p);
+  showReading({ ...p, from: 'keyboard' });
 }
 
 async function startInput() {
   let src: GestureSource | null = null;
+  const useCamera = Boolean(TEACHABLE.modelUrl);
+  setCameraState(useCamera ? 'loading' : 'off');
   try {
     src = createGestureSource();
-    await src.start(handle);
+    // CombinedSource tự báo cho khung "Đang nhận" qua showReading
+    await src.start(useCamera ? (p) => engine.push(p) : handleKeyboard);
     source = src;
+    setCameraState(useCamera ? 'on' : 'off');
   } catch (err) {
     const reason = err instanceof Error ? err.message : String(err);
     console.warn('Không bật được nguồn động tác, chuyển về bàn phím:', err);
@@ -44,9 +56,10 @@ async function startInput() {
     } catch {
       // bỏ qua lỗi khi dừng nguồn hỏng
     }
-    const kb = new KeyboardSource(webcamSlot());
-    await kb.start(handle);
+    const kb = new KeyboardSource(keysSlot());
+    await kb.start(handleKeyboard);
     source = kb;
+    setCameraState('off');
     toast(`Không bật được webcam (${reason}). Đang dùng bàn phím.`, 6000);
   }
 }
@@ -62,29 +75,92 @@ export function currentSource(): GestureSource | null {
 }
 
 // ---------------------------------------------------------------------------
-// Khung góc phải dưới: webcam-slot, nhãn hiện tại, thanh độ tin cậy
+// Khung "Đang nhận": động tác game đang thấy, từ webcam hay từ phím, chắc chắn đến đâu
 // ---------------------------------------------------------------------------
 
-let lastLabel = '';
-let lastConf = -1;
+type CameraState = 'off' | 'loading' | 'on';
+let cameraState: CameraState = 'off';
+let lastShown = '';
 
-function updatePanel(p: Prediction) {
-  const conf = Math.round(p.confidence * 100);
-  if (p.label === lastLabel && conf === lastConf) return;
-  lastLabel = p.label;
-  lastConf = conf;
-  const label = document.getElementById('gp-label');
-  const bar = document.getElementById('gp-conf');
-  if (label) {
-    // Người chơi thấy tên tiếng Việt; phòng thử sprite thấy nhãn gốc và độ tin cậy để kiểm tra model
-    if (params.lab) label.textContent = `${p.label} ${conf}%`;
-    else if (p.label === 'khong_lam_gi') label.textContent = GESTURE_NAMES.khong_lam_gi;
-    else label.textContent = source && !(source instanceof KeyboardSource) ? `${GESTURE_NAMES[p.label]} ${conf}%` : GESTURE_NAMES[p.label];
+function setCameraState(state: CameraState) {
+  cameraState = state;
+  const now = document.getElementById('gp-now');
+  if (now) now.dataset.camera = state;
+  lastShown = '';
+  if (state === 'loading') setText('gp-from', 'Đang bật camera...');
+  if (state === 'off') document.getElementById('gesture-panel')?.classList.remove('cam-large');
+}
+
+function setText(id: string, text: string) {
+  const el = document.getElementById(id);
+  if (el && el.textContent !== text) el.textContent = text;
+}
+
+/** Động tác này có dùng được ở bước hiện tại không (theo setGesturePanelMode). */
+function usableNow(label: GestureLabel): boolean {
+  const mode = document.getElementById('gesture-panel')?.dataset.mode ?? 'pet';
+  if (mode === 'idle') return false;
+  if (mode === 'throw') return label === 'cung_tay' || label === 'xoe_tay';
+  return label !== 'xoe_tay';
+}
+
+function showReading(r: GestureReading) {
+  const now = document.getElementById('gp-now');
+  if (!now) return;
+  const conf = Math.round(r.confidence * 100);
+  const none = r.label === 'khong_lam_gi';
+  const sure = r.confidence >= TUNING.threshold;
+  const usable = none || usableNow(r.label);
+  const key = `${r.from}|${r.label}|${conf}|${usable}|${cameraState}`;
+  if (key !== lastShown) {
+    lastShown = key;
+    let detail: string;
+    if (r.from === 'keyboard') {
+      if (!none) detail = `Phím ${KEY_ORDER.indexOf(r.label) + 1}`;
+      else if (cameraState === 'loading') detail = 'Đang bật camera...';
+      else if (cameraState === 'on') detail = 'Camera chưa gửi hình';
+      else detail = 'Giữ phím 1–6 hoặc nút';
+    } else if (none) detail = `Không thấy tay · ${conf}%`;
+    else if (!sure) detail = `Chưa chắc · ${conf}%`;
+    else detail = `Webcam · ${conf}%`;
+    if (!none && sure && !usable) detail = 'Chưa dùng lúc này';
+
+    setText('gp-name', params.lab ? r.label : GESTURE_NAMES[r.label]);
+    setText('gp-from', detail);
+    now.dataset.from = r.from;
+    now.dataset.label = r.label;
+    now.dataset.state = none ? 'none' : !sure ? 'weak' : usable ? 'ok' : 'unused';
+    const bar = document.getElementById('gp-conf');
+    if (bar) bar.style.width = `${none && r.from === 'keyboard' ? 0 : conf}%`;
   }
-  if (bar) {
-    bar.style.width = `${conf}%`;
-    bar.classList.toggle('ok', p.confidence >= TUNING.threshold && p.label !== 'khong_lam_gi');
+  if (params.lab) showScores(r.scores);
+}
+
+/** Phòng thử sprite (?lab=1): xác suất của cả 7 nhãn từ webcam. */
+function showScores(scores: GestureReading['scores']) {
+  const box = document.getElementById('gp-scores');
+  if (!box) return;
+  box.hidden = !scores?.length;
+  if (!scores?.length) return;
+  if (box.childElementCount !== scores.length) {
+    box.replaceChildren(
+      ...scores.map((s) => {
+        const row = document.createElement('div');
+        row.className = 'gp-score';
+        row.dataset.label = s.label;
+        row.innerHTML = '<span></span><i><b></b></i><span></span>';
+        row.children[0].textContent = s.label;
+        return row;
+      }),
+    );
   }
+  scores.forEach((s, i) => {
+    const row = box.children[i] as HTMLElement;
+    const pct = Math.round(s.probability * 100);
+    (row.querySelector('b') as HTMLElement).style.width = `${pct}%`;
+    row.children[2].textContent = `${pct}%`;
+    row.classList.toggle('ok', s.probability >= TUNING.threshold);
+  });
 }
 
 /**
@@ -119,10 +195,17 @@ export function setGesturePanelCovered(covered: boolean) {
   document.getElementById('gesture-panel')?.classList.toggle('covered', covered);
 }
 
-/** Nút thu gọn khung webcam (giữ lại dòng nhãn). */
+/** Nút thu gọn 6 nút động tác (giữ lại khung "Đang nhận"), bấm ảnh camera để phóng to. */
 export function initGesturePanel() {
   const panel = document.getElementById('gesture-panel');
   const toggle = document.getElementById('gp-toggle');
+  const cam = document.getElementById('gp-cam');
+  panel?.style.setProperty('--gp-threshold', `${TUNING.threshold * 100}%`);
+  cam?.addEventListener('click', () => {
+    const large = panel?.classList.toggle('cam-large') ?? false;
+    cam.title = large ? 'Thu nhỏ camera' : 'Phóng to camera';
+    cam.setAttribute('aria-label', cam.title);
+  });
   if (!panel || !toggle) return;
   toggle.addEventListener('click', () => {
     const collapsed = panel.classList.toggle('collapsed');

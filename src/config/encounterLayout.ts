@@ -7,7 +7,7 @@ export const ENCOUNTER_UI = {
   menu: { x: 728, y: 12, w: 220, h: 48 },      // âm thanh, rời đi
   portrait: { x: 12, y: 358, w: 166, h: 166 }, // biểu cảm, phóng 4 lần
   message: { x: 190, y: 420, w: 514, h: 104 }, // lời dẫn và nút chính
-  gesture: { x: 716, y: 334, w: 232, h: 190 }, // webcam hoặc 6 nút động tác
+  gesture: { x: 716, y: 306, w: 232, h: 218 }, // khung "Đang nhận" và 6 nút động tác
 } as const satisfies Record<string, Rect>;
 
 /** Những vùng giao diện không được che. */

@@ -78,7 +78,7 @@ export class KeyboardSource implements GestureSource {
     if (label) this.release(label);
   };
 
-  /** Vẽ dòng thông báo và 6 nút giữ vào khung webcam-slot. */
+  /** Vẽ dòng thông báo và 6 nút giữ vào ô được giao (#gp-keys). */
   private render() {
     if (!this.container) return;
     const note = document.createElement('div');

@@ -10,17 +10,22 @@
     <div id="stage">
       <div id="game"></div>
       <div id="ui"></div>
-      <aside id="gesture-panel" aria-label="Nguồn động tác">
+      <aside id="gesture-panel" aria-label="Động tác">
         <div class="gp-row gp-head">
           <span class="gp-key">Động tác</span>
           <button id="gp-toggle" class="gp-toggle" type="button">thu gọn</button>
         </div>
-        <div id="webcam-slot"></div>
-        <div class="gp-row">
-          <span class="gp-key">Đang nhận</span>
-          <span id="gp-label">Chưa có</span>
+        <div id="gp-now" data-camera="off" data-state="none">
+          <button id="gp-cam" type="button" title="Phóng to camera" aria-label="Phóng to camera"></button>
+          <div class="gp-read">
+            <div class="gp-caption">Đang nhận</div>
+            <div id="gp-name">Chưa có</div>
+            <div class="gp-bar"><div id="gp-conf"></div><div class="gp-mark"></div></div>
+            <div id="gp-from">Giữ phím 1–6 hoặc nút</div>
+          </div>
         </div>
-        <div class="gp-bar"><div id="gp-conf"></div></div>
+        <div id="gp-scores" hidden></div>
+        <div id="gp-keys"></div>
       </aside>
       <div id="toast" role="status" aria-live="polite"></div>
     </div>
