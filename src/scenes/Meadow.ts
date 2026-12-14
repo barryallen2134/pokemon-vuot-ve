@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { BALANCE } from '../config/balance';
 import { MEADOW_LAYOUT as L, inPond, onBlock, type Point } from '../config/meadowLayout';
-import { DIFFICULTY_NAMES, POKEMON, type PokemonId } from '../config/pokemon';
+import { POKEMON, type PokemonId } from '../config/pokemon';
 import { VIEW, WORLD, depthScale } from '../config/view';
 import { SHADOW_ALPHA } from '../config/palette';
 import { BEHAVIORS, wander, type Behavior, type MeadowWorld, type Wild } from '../behaviors';
@@ -13,7 +13,7 @@ import { isAway, meadowView, secondsUntilBack } from '../state/runtime';
 import { save } from '../state/save';
 import { sfx } from '../audio/sfx';
 import { h, mountUI, toast } from '../ui/dom';
-import { muteButton } from '../ui/hud';
+import { difficultyTag, muteButton } from '../ui/hud';
 
 const rand = (min: number, max: number) => min + Math.random() * (max - min);
 const MAX_SCROLL = WORLD.width - VIEW.width;
@@ -325,7 +325,7 @@ export class MeadowScene extends Phaser.Scene {
     const d = w.actor.def;
     this.nameTag.style.display = 'block';
     this.placeTag(this.nameTag, w.actor, 6);
-    this.nameTag.textContent = `${d.name} · ${DIFFICULTY_NAMES[d.difficulty]}`;
+    this.nameTag.replaceChildren(d.name, ' · ', difficultyTag(d.difficulty));
   }
 
   private onHover(at: Point) {

@@ -54,6 +54,10 @@ export const PALETTE = {
   heart: '#FF5C8A',
   /** Vệt sáng phía trên nút chính (UPGRADE, phần "Nút bấm kiểu khối"). */
   uiPrimaryLight: '#FFE7A6',
+  /** Chữ độ khó Dễ, Vừa, Khó; chỉ dùng trên nền sáng, không đặt lên nút vàng (docs/MAU-DO-KHO.md). */
+  diffEasy: '#257A36',
+  diffMedium: '#9A5500',
+  diffHard: '#B8283F',
 } as const;
 
 export type PaletteName = keyof typeof PALETTE;

@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { BALANCE } from '../config/balance';
-import { DIFFICULTY_NAMES, POKEMON, expressionFor, isPokemonId, type PokemonId } from '../config/pokemon';
+import { POKEMON, expressionFor, isPokemonId, type PokemonId } from '../config/pokemon';
 import { engine, ensureGestureInput, setGesturePanelCovered, setGesturePanelMode, setGesturePanelVisible } from '../gesture';
 import type { GestureLabel } from '../gesture/types';
 import { applyTrust, canTakeBall, reactionTo, trustDelta } from '../logic/rules';
@@ -20,7 +20,7 @@ import { markFled } from '../state/runtime';
 import { save } from '../state/save';
 import { sfx } from '../audio/sfx';
 import { h, mountUI, placeRect } from '../ui/dom';
-import { icon, muteButton, portrait, scoreBar } from '../ui/hud';
+import { difficultyTag, icon, muteButton, portrait, scoreBar } from '../ui/hud';
 
 type State = 'petting' | 'aiming' | 'throwing' | 'shaking' | 'caught' | 'escaped';
 
@@ -556,7 +556,7 @@ export class EncounterScene extends Phaser.Scene {
       placeRect(
         h('div', { class: 'enc panel enc-status' },
           h('div', { class: 'top' },
-            h('span', { class: 'name' }, `${def.name} · ${DIFFICULTY_NAMES[def.difficulty]}`),
+            h('span', { class: 'name' }, `${def.name} · `, difficultyTag(def.difficulty)),
             balls),
           h('div', { class: 'bar-row' }, trust.el, trustText),
           chance,

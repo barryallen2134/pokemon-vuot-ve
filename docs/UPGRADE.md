@@ -161,8 +161,9 @@ Cảm giác cần đạt: **một buổi sáng mùa xuân trong hộp đồ chơ
 | Giao diện | Nền bảng, viền, chữ | `#FFFBEF`, `#5B4B8A`, `#33295A` |
 | Giao diện | Nút chính, nút phụ | `#FFC94D`, `#FF9B7A` |
 | Giao diện | Tim, thanh tin tưởng | `#FF5C8A` |
+| Giao diện | Chữ độ khó Dễ, Vừa, Khó (`diffEasy`, `diffMedium`, `diffHard`): chỉ dùng cho chữ độ khó trên nền sáng | `#257A36`, `#9A5500`, `#B8283F` |
 
-- Chữ luôn dùng `#33295A` trên nền bảng hoặc trên nút, vì cặp này dễ đọc. Không viết chữ màu `#FF5C8A` trên nền sáng.
+- Chữ luôn dùng `#33295A` trên nền bảng hoặc trên nút, vì cặp này dễ đọc. Ngoại lệ duy nhất là chữ độ khó (docs/MAU-DO-KHO.md), không đặt lên nút vàng. Không viết chữ màu `#FF5C8A` trên nền sáng.
 - **Không phủ màu lên sprite Pokémon.** Giữ đúng màu người vẽ đã chọn.
 
 ### 7 kỹ thuật tạo cảm giác 3D

@@ -5,8 +5,14 @@ import { portraitUrl } from '../sprites/pmd';
 import { MAX_HEARTS, heartCount } from '../logic/rules';
 import { save } from '../state/save';
 import { setMuted } from '../audio/sfx';
-import { getPokemon, type PokemonId } from '../config/pokemon';
+import { DIFFICULTY_NAMES, getPokemon, type Difficulty, type PokemonId } from '../config/pokemon';
 import { drawSpriteAvatar } from './spriteAvatar';
+
+/** Chữ độ khó có màu riêng (docs/MAU-DO-KHO.md): <span class="diff diff-easy">Dễ</span>. */
+export function difficultyTag(d: Difficulty) {
+  const name = DIFFICULTY_NAMES[d];
+  return h('span', { class: `diff diff-${d}`, title: `Độ khó: ${name}` }, name);
+}
 
 /**
  * Thanh điểm có mốc (ví dụ mức 60 để lấy bóng).

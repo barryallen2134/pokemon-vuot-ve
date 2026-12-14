@@ -68,6 +68,10 @@ canvas { image-rendering: pixelated; }
 .row.end { justify-content: flex-end; }
 .col { display: flex; flex-direction: column; gap: 8px; }
 .muted { color: var(--p-ui-border); }
+/* Chữ độ khó (docs/MAU-DO-KHO.md); chữ vẫn giữ nên không chỉ dựa vào màu */
+.diff-easy { color: var(--p-diff-easy); }
+.diff-medium { color: var(--p-diff-medium); }
+.diff-hard { color: var(--p-diff-hard); }
 .center-text { text-align: center; }
 
 /* ---------- Khung và nút kiểu pixel ---------- */
