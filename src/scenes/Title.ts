@@ -58,7 +58,7 @@ export class TitleScene extends Phaser.Scene {
     WALK_LANES.forEach((y, i) => this.spawnWalker(y, i % 2 ? -1 : 1, 120 + i * 300));
 
     const caught = save.caughtCount();
-    const buttons = h('div', { class: 'col', style: { gap: '10px', alignItems: 'stretch', width: '300px' } },
+    const buttons = h('div', { class: 'col', style: { gap: '8px', alignItems: 'stretch', width: '300px' } },
       h('button', { class: 'btn good big', onclick: () => this.go('Meadow') }, caught ? 'Ra đồng cỏ' : 'Bắt đầu'),
       caught > 0 || params.debug
         ? h('button', { class: 'btn big', onclick: () => this.go('Home') }, `Về nhà (${params.debug ? POKEMON.length : caught} bạn)`)
@@ -70,12 +70,13 @@ export class TitleScene extends Phaser.Scene {
         : null,
     );
 
+    // Đủ 5 nút (đã có tiến trình) thì nút cuối phải kết thúc trên dòng chú thích ở đáy (y ≈ 510)
     mountUI(
       this,
-      h('div', { class: 'layer col', style: { alignItems: 'center', paddingTop: '36px', gap: '12px' } },
+      h('div', { class: 'layer col', style: { alignItems: 'center', paddingTop: '18px', gap: '8px' } },
         h('h1', { class: 'title-logo' }, 'PokePat'),
         h('p', { class: 'title-sub' }, 'Làm quen & vuốt ve Pokémon'),
-        h('p', { class: 'panel', style: { margin: '0 0 12px', fontSize: '24px', padding: '6px 14px 4px' } }, `Gặp ${POKEMON.length} Pokémon hoang dã, làm quen bằng động tác tay, ném bóng rồi đưa về nhà vuốt ve.`),
+        h('p', { class: 'panel', style: { margin: '0 0 4px', fontSize: '24px', padding: '6px 14px 4px' } }, `Gặp ${POKEMON.length} Pokémon hoang dã, làm quen bằng động tác tay, ném bóng rồi đưa về nhà vuốt ve.`),
         buttons),
     );
     mountUI(this, h('div', { class: 'abs', style: { right: '12px', top: '12px' } }, muteButton()));
