@@ -55,15 +55,17 @@ describe('tỉ lệ bắt', () => {
     expect(chanceWord(0.95)).toBe('Gần như chắc');
   });
 
-  it('Mew: mỗi lần ném luôn dưới 10%, dù tin tưởng 100 hay đã trượt', () => {
+  it('Mew: mỗi lần ném tối đa 5%, dù tin tưởng 100 hay đã trượt', () => {
     for (let t = 0; t <= 100; t += 5) {
-      for (let m = 0; m <= 2; m++) expect(catchChance(t, 'hard', m, 'mew')).toBeLessThan(0.1);
+      for (let m = 0; m <= 2; m++) expect(catchChance(t, 'hard', m, 'mew')).toBeLessThanOrEqual(0.05 + 1e-9);
     }
-    expect(catchChance(60, 'hard', 0, 'mew')).toBeCloseTo(0.03);
-    expect(catchChance(100, 'hard', 2, 'mew')).toBeCloseTo(0.09);
-    // Cả lần gặp, ném 3 bóng từ tin tưởng 100: khoảng 1/4
-    expect(encounterOdds(100, 'hard', 3, 'mew')).toBeLessThan(0.26);
-    expect(encounterOdds(100, 'hard', 3, 'mew')).toBeGreaterThan(0.2);
+    expect(catchChance(60, 'hard', 0, 'mew')).toBeCloseTo(0.05);
+    expect(catchChance(100, 'hard', 0, 'mew')).toBeCloseTo(0.05);
+    expect(catchChance(100, 'hard', 2, 'mew')).toBeCloseTo(0.05);
+    // Tin tưởng tụt dưới 60 sau khi trượt thì thấp hơn 5% một chút
+    expect(catchChance(50, 'hard', 1, 'mew')).toBeLessThan(0.05);
+    // Cả lần gặp, ném 3 bóng từ tin tưởng 100: khoảng 14%
+    expect(encounterOdds(100, 'hard', 3, 'mew')).toBeCloseTo(1 - 0.95 ** 3, 3);
   });
 
   it('con khó khác không bị ảnh hưởng', () => {

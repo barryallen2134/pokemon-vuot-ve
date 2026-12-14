@@ -30,7 +30,7 @@ export const BALANCE = {
     missPenalty: -5,
     /** Con huyền thoại: ghi đè cơ hội, không cộng thêm khi trượt, và không bao giờ vượt maxChance. */
     override: {
-      mew: { atThreshold: 0.03, atMax: 0.09, bonusPerMiss: 0, maxChance: 0.09 },
+      mew: { atThreshold: 0.05, atMax: 0.05, bonusPerMiss: 0, maxChance: 0.05 },
     } as Partial<Record<PokemonId, { atThreshold: number; atMax: number; bonusPerMiss: number; maxChance: number }>>,
   },
   /** Số bóng mỗi lần gặp. */

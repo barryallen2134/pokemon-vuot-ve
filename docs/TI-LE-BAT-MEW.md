@@ -1,3 +1,5 @@
+Đã thay bằng docs/TI-LE-BAT-MEW-5.md.
+
 # Workflow: tỉ lệ bắt Mew dưới 10%
 
 Làm sau `docs/TI-LE-BAT.md` (cần có `src/logic/catch.ts` và `BALANCE.catch`). Lưu file này thành `docs/TI-LE-BAT-MEW.md`.

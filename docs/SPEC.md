@@ -109,7 +109,7 @@ Khi không có động tác: chân dung Normal + Idle. Riêng Snorlax: Normal + 
 | Nghỉ giữa hai lần tính điểm | 1,5 giây |
 | Mức được lấy bóng | 60 |
 | Tỉ lệ bắt được | tăng đều từ mốc 60 tới 100: Dễ 65% → 100%, Vừa 50% → 95%, Khó 30% → 85% (bảng dưới). Mỗi lần trượt trong cùng lần gặp, lần ném sau cộng thêm 15% |
-| Mew (huyền thoại) | mỗi lần ném 3% ở tin tưởng 60, 9% ở 100, không cộng khi trượt, tối đa 9% (docs/TI-LE-BAT-MEW.md) |
+| Mew (huyền thoại) | mỗi lần ném 5% từ tin tưởng 60 trở lên, không cộng khi trượt, tối đa 5% (docs/TI-LE-BAT-MEW-5.md) |
 | Ném trượt | −5 tin tưởng; còn bóng thì ném tiếp ngay, kể cả khi tụt dưới 60. Bấm "Quay lại vuốt ve" thì phải lên lại 60 mới lấy bóng được |
 | Số bóng mỗi lần gặp | 3, hết bóng thì nó bỏ đi |
 | Con bỏ chạy quay lại sau | 20 giây |
