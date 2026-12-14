@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { getPokemon } from '../config/pokemon';
 import {
-  afterMiss, applyFriendship, applyTrust, canTakeBall, catchChance, friendshipDelta,
-  heartCount, reactionTo, rollCatch, trustDelta,
+  applyFriendship, applyTrust, canTakeBall, friendshipDelta,
+  heartCount, reactionTo, trustDelta,
 } from './rules';
 
 const eevee = getPokemon('eevee'); // thích om_ma, ghét choc_ma, Dễ
 const snorlax = getPokemon('snorlax'); // thích gai_cam, ghét cung_tay, Vừa
-const gengar = getPokemon('gengar'); // Khó
 
 describe('tin tưởng', () => {
   it('thích +20, bình thường +5, ghét −20', () => {
@@ -36,33 +35,6 @@ describe('tin tưởng', () => {
     expect(reactionTo(eevee, 'om_ma')).toBe('like');
     expect(reactionTo(eevee, 'choc_ma')).toBe('hate');
     expect(reactionTo(eevee, 'gai_cam')).toBe('neutral');
-  });
-});
-
-describe('tỉ lệ bắt', () => {
-  it('tin tưởng ÷ 100 × hệ số độ khó', () => {
-    expect(catchChance(60, 'easy')).toBeCloseTo(0.6);
-    expect(catchChance(80, 'medium')).toBeCloseTo(0.68);
-    expect(catchChance(100, 'hard')).toBeCloseTo(0.7);
-  });
-
-  it('bắt được khi số ngẫu nhiên nhỏ hơn tỉ lệ', () => {
-    expect(rollCatch(60, gengar.difficulty, () => 0.41)).toBe(true);
-    expect(rollCatch(60, gengar.difficulty, () => 0.43)).toBe(false);
-  });
-});
-
-describe('ném trượt', () => {
-  it('trừ 10 tin tưởng, vẫn trên 60 thì ngắm tiếp', () => {
-    expect(afterMiss(80, 2)).toEqual({ trust: 70, next: 'aiming' });
-  });
-
-  it('dưới 60 thì phải làm quen lại', () => {
-    expect(afterMiss(65, 2)).toEqual({ trust: 55, next: 'petting' });
-  });
-
-  it('hết bóng thì bỏ chạy', () => {
-    expect(afterMiss(90, 0)).toEqual({ trust: 80, next: 'escaped' });
   });
 });
 

@@ -61,11 +61,12 @@ Xem `docs/encounter-mock.png`. Ảnh chỉ dùng để xem vị trí và cỡ c�
 | Trạng thái | Lời dẫn | Nút trong khung lời dẫn | Khung động tác |
 | --- | --- | --- | --- |
 | `petting`, dưới 60 | Thử các động tác và xem biểu cảm của {tên} để đoán bạn ấy thích gì. | Lấy bóng (B), bị khóa | Mờ nút 5 |
-| `petting`, từ 60 | **{tên} tin bạn rồi!** Lấy bóng ngay, hoặc vuốt ve thêm để dễ bắt hơn. | Lấy bóng (B), sáng | Mờ nút 5 |
-| `aiming` | **Nắm tay rồi xòe tay** Bàn phím: giữ 4, rồi nhanh tay giữ 5. | Quay lại (Esc) | Sáng nút 4 và 5, mờ nút 1–3 |
+| `petting`, từ 60 | **{tên} tin bạn rồi!** Lấy bóng ngay, hoặc vuốt ve thêm để chắc ăn hơn. | Lấy bóng (B), sáng | Mờ nút 5 |
+| `aiming` | **Nắm tay rồi xòe tay** Bàn phím: giữ 4, rồi nhanh tay giữ 5. | Quay lại vuốt ve (Esc) | Sáng nút 4 và 5, mờ nút 1–3 |
 | `throwing` | **Ném!** | Không có | Mờ toàn bộ |
 | `shaking` | **Hồi hộp quá...** | Không có | Mờ toàn bộ |
-| Ném trượt | **Trượt rồi!** {tên} thoát ra khỏi bóng. Sau 1,5 giây về lời dẫn của trạng thái tiếp theo | Theo trạng thái tiếp theo | Theo trạng thái tiếp theo |
+| Ném trượt, còn bóng | **Trượt rồi!** Lần sau dễ trúng hơn. Sau 1,5 giây về lời dẫn của `aiming` (ném tiếp ngay, docs/TI-LE-BAT.md) | Như `aiming` | Như `aiming` |
+| Ném trượt, hết bóng | **Trượt rồi!** {tên} thoát ra khỏi bóng. Rồi sang `escaped` | Không có | Mờ toàn bộ |
 | `caught` | **Đã thu phục {tên}!** Bạn ấy đã về nhà bạn (3/14). | Về nhà, Ra đồng cỏ | Ẩn, khung lời dẫn rộng ra |
 | `escaped` | **{tên} bỏ chạy rồi!** Bạn ấy sẽ quay lại đồng cỏ sau 20 giây. | Ra đồng cỏ | Ẩn, khung lời dẫn rộng ra |
 
@@ -85,7 +86,7 @@ Phần vị trí và CSS đã được dựng thử bằng trang HTML mẫu ở 
 export interface Rect { x: number; y: number; w: number; h: number }
 
 export const ENCOUNTER_UI = {
-  status: { x: 12, y: 12, w: 312, h: 114 },    // tên, tin tưởng, bóng
+  status: { x: 12, y: 12, w: 312, h: 142 },    // tên, tin tưởng, cơ hội bắt, bóng
   menu: { x: 728, y: 12, w: 220, h: 48 },      // âm thanh, rời đi
   portrait: { x: 12, y: 358, w: 166, h: 166 }, // biểu cảm, phóng 4 lần
   message: { x: 190, y: 420, w: 514, h: 104 }, // lời dẫn và nút chính
@@ -236,7 +237,7 @@ Rồi dán:
 ```text
 Đọc docs/FIX-ENCOUNTER.md mục 2 và 3, xem docs/encounter-mock.png. Viết lại buildHud() trong Encounter.ts, không đổi máy trạng thái.
 - Viết hàm nhỏ place(rect) trả về style gồm --x, --y, --w, --h. Lưu ý: h() trong src/ui/dom.ts gán style bằng Object.assign, cách này không đặt được biến CSS. Dùng el.style.setProperty() sau khi tạo phần tử.
-- Khối status (class "enc panel enc-status"): hàng 1 là tên · độ khó và 3 icon bóng; hàng 2 là thanh tin tưởng rộng 228 px và số; hàng 3 là tính cách. Bỏ số thứ tự Pokédex.
+- Khối status (class "enc panel enc-status"): hàng 1 là tên · độ khó và 3 icon bóng; hàng 2 là thanh tin tưởng rộng 228 px và số; hàng 3 là dòng "Cơ hội bắt" (docs/TI-LE-BAT.md); hàng 4 là tính cách. Bỏ số thứ tự Pokédex.
 - scoreBar() trong src/ui/hud.ts: thêm tùy chọn dùng icon bóng làm mốc (class goal) thay cho vạch. Màn khác dùng scoreBar() không đổi. Thêm title "Từ 60 được lấy bóng" cho thanh, lấy số từ BALANCE.
 - Khối menu (class "enc enc-menu"): nút âm thanh và nút "Rời đi".
 - Khối portrait (class "enc panel enc-portrait"): chân dung phóng SCALE.portrait.

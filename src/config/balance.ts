@@ -18,10 +18,21 @@ export const BALANCE = {
 
   /** Mức được lấy bóng. */
   ballThreshold: 60,
-  /** Tỉ lệ bắt = tin tưởng / 100 × hệ số. */
-  catchFactor: { easy: 1.0, medium: 0.85, hard: 0.7 } as Record<Difficulty, number>,
-  /** Ném trượt. */
-  missPenalty: -10,
+  /** Tỉ lệ bắt (docs/TI-LE-BAT.md). Công thức trong src/logic/catch.ts. */
+  catch: {
+    /** Cơ hội khi tin tưởng vừa đủ mốc lấy bóng. */
+    atThreshold: { easy: 0.65, medium: 0.5, hard: 0.3 } as Record<Difficulty, number>,
+    /** Cơ hội khi tin tưởng 100. */
+    atMax: { easy: 1.0, medium: 0.95, hard: 0.85 } as Record<Difficulty, number>,
+    /** Mỗi lần trượt trong cùng lần gặp, lần ném sau dễ hơn thêm. */
+    bonusPerMiss: 0.15,
+    /** Ném trượt trừ tin tưởng. */
+    missPenalty: -5,
+    /** Con huyền thoại: ghi đè cơ hội, không cộng thêm khi trượt, và không bao giờ vượt maxChance. */
+    override: {
+      mew: { atThreshold: 0.03, atMax: 0.09, bonusPerMiss: 0, maxChance: 0.09 },
+    } as Partial<Record<PokemonId, { atThreshold: number; atMax: number; bonusPerMiss: number; maxChance: number }>>,
+  },
   /** Số bóng mỗi lần gặp. */
   ballsPerEncounter: 3,
   /** Con bỏ chạy quay lại đồng cỏ sau (ms). */

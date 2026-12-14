@@ -76,7 +76,7 @@ Khi không có động tác: Normal + Idle.
 
 ### Điểm và tỉ lệ bắt
 
-Dùng đúng công thức trong SPEC: thích +20, bình thường +5, ghét −20; hệ số Dễ 1,0, Vừa 0,85, Khó 0,7. Không con mới nào có điểm riêng như Snorlax.
+Dùng đúng công thức trong SPEC: thích +20, bình thường +5, ghét −20; tỉ lệ bắt theo bảng "Cơ hội bắt" trong SPEC (docs/TI-LE-BAT.md). Không con mới nào có điểm riêng như Snorlax.
 
 ## 3. Cỡ sprite và khung nhìn
 

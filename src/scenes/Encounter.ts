@@ -3,7 +3,9 @@ import { BALANCE } from '../config/balance';
 import { DIFFICULTY_NAMES, POKEMON, expressionFor, isPokemonId, type PokemonId } from '../config/pokemon';
 import { engine, ensureGestureInput, setGesturePanelCovered, setGesturePanelMode, setGesturePanelVisible } from '../gesture';
 import type { GestureLabel } from '../gesture/types';
-import { afterMiss, applyTrust, canTakeBall, reactionTo, rollCatch, trustDelta } from '../logic/rules';
+import { applyTrust, canTakeBall, reactionTo, trustDelta } from '../logic/rules';
+import { afterMiss, catchChance, chanceWord, rollCatch, type CatchRoll } from '../logic/catch';
+import { params } from '../state/params';
 import { Actor } from '../sprites/actor';
 import { GROUND_TOP, WORLD_PIXEL } from '../sprites/meadowArt';
 import { ENCOUNTER_HAND, ENCOUNTER_SPOT, ENCOUNTER_UI } from '../config/encounterLayout';
@@ -57,6 +59,10 @@ export class EncounterScene extends Phaser.Scene {
   private state: State = 'petting';
   private trust = 0;
   private balls = 0;
+  /** Số lần ném trượt trong lần gặp này: mỗi lần trượt, lần ném sau dễ hơn (docs/TI-LE-BAT.md). */
+  private misses = 0;
+  /** Kết quả cú ném đang bay, tung trước khi bóng lắc để số lần lắc khớp kết quả. */
+  private roll: CatchRoll | null = null;
   private ball: Phaser.GameObjects.Image | null = null;
   private ballShadow: Phaser.GameObjects.Image | null = null;
   private bob: Phaser.Tweens.Tween | null = null;
@@ -74,6 +80,7 @@ export class EncounterScene extends Phaser.Scene {
     portrait: ReturnType<typeof portrait>;
     trust: ReturnType<typeof scoreBar>;
     trustText: HTMLElement;
+    chance: HTMLElement;
     balls: HTMLElement;
     leave: HTMLButtonElement;
     hint: HTMLElement;
@@ -93,6 +100,8 @@ export class EncounterScene extends Phaser.Scene {
     this.state = 'petting';
     this.trust = BALANCE.trustStart;
     this.balls = BALANCE.ballsPerEncounter;
+    this.misses = 0;
+    this.roll = null;
     this.ball = null;
     this.bob = null;
     this.input.enabled = true;
@@ -201,7 +210,9 @@ export class EncounterScene extends Phaser.Scene {
       const ballBtn = h('button', { class: `btn good${ready ? ' glow' : ''}`, onclick: () => this.takeBall(), title: 'Phím B' }, 'Lấy bóng (B)');
       ballBtn.disabled = !ready;
       msg = ready
-        ? { title: `${name} tin bạn rồi!`, text: 'Lấy bóng ngay, hoặc vuốt ve thêm để dễ bắt hơn.', actions: [ballBtn] }
+        ? this.id === 'mew'
+          ? { title: 'Mew rất khó bắt!', text: 'Mỗi lần ném chỉ có chút xíu cơ hội.', actions: [ballBtn] }
+          : { title: `${name} tin bạn rồi!`, text: 'Lấy bóng ngay, hoặc vuốt ve thêm để chắc ăn hơn.', actions: [ballBtn] }
         : { text: `Thử các động tác và xem biểu cảm của ${name} để đoán bạn ấy thích gì.`, actions: [ballBtn] };
       this.setLeave('on');
       setGesturePanelMode('pet');
@@ -210,7 +221,7 @@ export class EncounterScene extends Phaser.Scene {
       msg = {
         title: 'Nắm tay rồi xòe tay',
         text: 'Bàn phím: giữ 4, rồi nhanh tay giữ 5.',
-        actions: [h('button', { class: 'btn ghost', onclick: () => this.backToPetting(), title: 'Phím Esc' }, 'Quay lại (Esc)')],
+        actions: [h('button', { class: 'btn ghost', onclick: () => this.backToPetting(), title: 'Phím Esc' }, 'Quay lại vuốt ve (Esc)')],
       };
       this.setLeave('on');
       setGesturePanelMode('throw');
@@ -221,6 +232,7 @@ export class EncounterScene extends Phaser.Scene {
     }
     this.stateMsg = msg;
     this.setMessage({ ...msg, wide: false });
+    this.renderChance();
   }
 
   private onPet(label: GestureLabel) {
@@ -253,6 +265,7 @@ export class EncounterScene extends Phaser.Scene {
     this.setState('aiming');
   }
 
+  /** Về vuốt ve; sau đó phải lên lại mốc 60 mới lấy bóng được (kể cả khi đang ngắm dưới mốc do trượt). */
   private backToPetting() {
     if (this.state !== 'aiming') return;
     engine.setMode('pet');
@@ -337,6 +350,8 @@ export class EncounterScene extends Phaser.Scene {
   private absorb() {
     const ball = this.ball!;
     const a = this.actor;
+    // Tung kết quả trước khi lắc: bắt được thì lắc 3 lần, trượt sát lắc nhiều hơn trượt xa
+    this.roll = rollCatch(this.trust, a.def.difficulty, this.misses, Math.random, this.id);
     a.cancelExpression();
     sfx.capture();
     // Lóe sáng bằng một vòng tròn trắng phía sau, không tô màu lên sprite
@@ -373,9 +388,10 @@ export class EncounterScene extends Phaser.Scene {
   private shake() {
     this.setState('shaking');
     const ball = this.ball!;
+    const shakes = this.roll?.shakes ?? 3;
     let n = 0;
     const once = () => {
-      if (n >= 3) {
+      if (n >= shakes) {
         this.time.delayedCall(350, () => this.result());
         return;
       }
@@ -394,9 +410,11 @@ export class EncounterScene extends Phaser.Scene {
     this.time.delayedCall(450, once);
   }
 
+  /** Dùng kết quả đã tung trong absorb(), không tung lại. */
   private result() {
-    const def = this.actor.def;
-    if (rollCatch(this.trust, def.difficulty)) this.caught();
+    const caught = this.roll?.caught ?? false;
+    this.roll = null;
+    if (caught) this.caught();
     else this.miss();
   }
 
@@ -452,21 +470,24 @@ export class EncounterScene extends Phaser.Scene {
       },
     });
 
+    this.misses += 1;
     const res = afterMiss(this.trust, this.balls);
     this.trust = res.trust;
     this.renderTrust();
-    const missNote: Message = { title: 'Trượt rồi!', text: `${a.def.name} thoát ra khỏi bóng.` };
     if (res.next === 'escaped') {
       this.state = 'escaped';
-      this.setMessage(missNote);
+      this.setMessage({ title: 'Trượt rồi!', text: `${a.def.name} thoát ra khỏi bóng.` });
       this.time.delayedCall(800, () => this.escape());
       return;
     }
+    // Còn bóng thì ném tiếp ngay, kể cả khi tin tưởng tụt dưới 60
     this.time.delayedCall(450, () => {
-      engine.setMode(res.next === 'aiming' ? 'throw' : 'pet');
-      // Nút theo trạng thái tiếp theo; lời "Trượt rồi!" giữ 1,5 giây rồi về lời của trạng thái đó
-      this.setState(res.next);
-      this.setMessage(missNote);
+      engine.setMode('throw');
+      // Nút của aiming; lời "Trượt rồi!" giữ 1,5 giây rồi về lời của aiming
+      this.setState('aiming');
+      // Mew không được cộng thêm khi trượt (docs/TI-LE-BAT-MEW.md), nên không hứa "dễ trúng hơn"
+      const text = this.id === 'mew' ? 'Mew là huyền thoại, cứ thử tiếp nhé.' : 'Lần sau dễ trúng hơn.';
+      this.setMessage({ title: 'Trượt rồi!', text });
       const serial = this.msgSerial;
       this.time.delayedCall(MISS_NOTE_MS, () => {
         if (this.msgSerial === serial) this.setMessage({ title: this.stateMsg.title, text: this.stateMsg.text });
@@ -529,6 +550,7 @@ export class EncounterScene extends Phaser.Scene {
     trust.el.title = `Từ ${BALANCE.ballThreshold} được lấy bóng`;
     const trustText = h('span', { class: 'bar-num' });
     const balls = h('div', { class: 'balls', title: 'Bóng còn lại' });
+    const chance = h('div', { class: 'trait chance' });
     mountUI(
       this,
       placeRect(
@@ -537,6 +559,7 @@ export class EncounterScene extends Phaser.Scene {
             h('span', { class: 'name' }, `${def.name} · ${DIFFICULTY_NAMES[def.difficulty]}`),
             balls),
           h('div', { class: 'bar-row' }, trust.el, trustText),
+          chance,
           h('div', { class: 'trait' }, def.personality)),
         ENCOUNTER_UI.status,
       ),
@@ -552,7 +575,7 @@ export class EncounterScene extends Phaser.Scene {
     const actions = h('div', { class: 'actions' });
     const bottom = mountUI(this, placeRect(h('div', { class: 'enc panel enc-message' }, hint, actions), ENCOUNTER_UI.message));
 
-    this.ui = { portrait: p, trust, trustText, balls, leave, hint, actions, bottom };
+    this.ui = { portrait: p, trust, trustText, chance, balls, leave, hint, actions, bottom };
     this.renderTrust();
     this.renderBalls();
   }
@@ -562,6 +585,17 @@ export class EncounterScene extends Phaser.Scene {
     this.ui.trust.set(t, BALANCE.trustMax);
     this.ui.trustText.textContent = String(t);
     this.ui.trustText.title = `${t}/${BALANCE.trustMax}`;
+    this.renderChance();
+  }
+
+  /** Dòng "Cơ hội bắt" dưới thanh tin tưởng; ?debug=1 thì thêm phần trăm. */
+  private renderChance() {
+    if (this.state === 'petting' && !canTakeBall(this.trust)) {
+      this.ui.chance.textContent = `Cơ hội bắt: cần tin tưởng ${BALANCE.ballThreshold}`;
+      return;
+    }
+    const c = catchChance(this.trust, this.actor.def.difficulty, this.misses, this.id);
+    this.ui.chance.textContent = `Cơ hội bắt: ${chanceWord(c)}${params.debug ? ` ${Math.round(c * 100)}%` : ''}`;
   }
 
   private renderBalls() {

@@ -1,6 +1,6 @@
-// Công thức tin tưởng, tỉ lệ bắt và thân thiết. Hàm thuần, không đụng tới Phaser hay DOM.
+// Công thức tin tưởng và thân thiết. Hàm thuần, không đụng tới Phaser hay DOM.
 import { BALANCE } from '../config/balance';
-import type { Difficulty, PokemonDef } from '../config/pokemon';
+import type { PokemonDef } from '../config/pokemon';
 import type { GestureLabel } from '../gesture/types';
 
 export type Reaction = 'like' | 'hate' | 'neutral';
@@ -36,27 +36,7 @@ export function canTakeBall(trust: number): boolean {
   return trust >= BALANCE.ballThreshold;
 }
 
-/** Tỉ lệ bắt = tin tưởng ÷ 100 × hệ số độ khó. */
-export function catchChance(trust: number, difficulty: Difficulty): number {
-  return clamp(trust / 100, 0, 1) * BALANCE.catchFactor[difficulty];
-}
-
-/** `rand` trả về số trong [0, 1), truyền vào để test được. */
-export function rollCatch(trust: number, difficulty: Difficulty, rand: () => number = Math.random): boolean {
-  return rand() < catchChance(trust, difficulty);
-}
-
-export type AfterMiss = { trust: number; next: 'petting' | 'aiming' | 'escaped' };
-
-/**
- * Ném trượt: trừ 10 tin tưởng. `ballsLeft` là số bóng còn lại sau cú ném vừa rồi.
- * Hết bóng hoặc tin tưởng về 0 thì bỏ chạy; dưới mức lấy bóng thì phải làm quen lại.
- */
-export function afterMiss(trust: number, ballsLeft: number): AfterMiss {
-  const t = applyTrust(trust, BALANCE.missPenalty);
-  if (ballsLeft <= 0 || t <= 0) return { trust: t, next: 'escaped' };
-  return { trust: t, next: canTakeBall(t) ? 'aiming' : 'petting' };
-}
+// Tỉ lệ bắt và ném trượt: src/logic/catch.ts (docs/TI-LE-BAT.md).
 
 // ---------------------------------------------------------------------------
 // Thân thiết (ở nhà)

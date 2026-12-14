@@ -108,12 +108,26 @@ Khi không có động tác: chân dung Normal + Idle. Riêng Snorlax: Normal + 
 | Động tác ghét | −20 |
 | Nghỉ giữa hai lần tính điểm | 1,5 giây |
 | Mức được lấy bóng | 60 |
-| Tỉ lệ bắt được | tin tưởng ÷ 100 × hệ số (Dễ 1,0 · Vừa 0,85 · Khó 0,7) |
-| Ném trượt | −10 tin tưởng; dưới 60 phải làm quen lại |
+| Tỉ lệ bắt được | tăng đều từ mốc 60 tới 100: Dễ 65% → 100%, Vừa 50% → 95%, Khó 30% → 85% (bảng dưới). Mỗi lần trượt trong cùng lần gặp, lần ném sau cộng thêm 15% |
+| Mew (huyền thoại) | mỗi lần ném 3% ở tin tưởng 60, 9% ở 100, không cộng khi trượt, tối đa 9% (docs/TI-LE-BAT-MEW.md) |
+| Ném trượt | −5 tin tưởng; còn bóng thì ném tiếp ngay, kể cả khi tụt dưới 60. Bấm "Quay lại vuốt ve" thì phải lên lại 60 mới lấy bóng được |
 | Số bóng mỗi lần gặp | 3, hết bóng thì nó bỏ đi |
 | Con bỏ chạy quay lại sau | 20 giây |
 | Thân thiết ở nhà | từ 0 đến 100; thích +5, bình thường +2, ghét −3; mỗi 20 điểm là một tim |
 | Số con trong phòng | tối đa 6; con mới bắt tự vào phòng nếu còn chỗ, không thì nằm trong Album |
+
+**Cơ hội bắt** (chi tiết và lý do ở `docs/TI-LE-BAT.md`; con số trong `BALANCE.catch`, công thức trong `src/logic/catch.ts`):
+
+| Độ khó | Tin tưởng 60 | 70 | 80 | 90 | 100 |
+| --- | --- | --- | --- | --- | --- |
+| Dễ | 65% | 74% | 83% | 91% | 100% |
+| Vừa | 50% | 61% | 73% | 84% | 95% |
+| Khó | 30% | 44% | 57% | 71% | 85% |
+
+- Dưới 60 (sau khi ném trượt) cơ hội giảm dần theo tin tưởng: bằng cơ hội ở mốc 60 × tin tưởng ÷ 60.
+- Ném liên tục đủ 3 bóng từ mốc 60 thì bắt được trong cả lần gặp: Dễ 99%, Vừa 94%, Khó 82%. Từ 100 thì gần như chắc.
+- Dưới thanh tin tưởng có dòng "Cơ hội bắt: Thấp / Vừa / Cao / Gần như chắc" (dưới 60 khi đang vuốt ve: "cần tin tưởng 60"). `?debug=1` thêm số phần trăm.
+- Kết quả được tung trước khi bóng lắc. Bắt được thì lắc 3 lần rồi "tách"; trượt thì lắc 1–3 lần, trượt càng sát lắc càng nhiều.
 
 ### Cỡ sprite, khung nhìn và lưu tiến trình
 
@@ -386,8 +400,8 @@ Thêm lệnh npm run assets.
 - petting: engine.setMode('pet'). Thanh tin tưởng bắt đầu từ 30. Mỗi onPet đổi biểu cảm và cộng trừ theo balance.ts. Không hiện chữ thích hay ghét.
 - Tin tưởng từ 60: sáng nút "Lấy bóng" (phím B). Bấm thì sang aiming và engine.setMode('throw').
 - aiming: hướng dẫn "Nắm tay rồi xòe tay để ném". Có nút quay lại vuốt ve.
-- onThrow: bóng bay theo đường cong, con vật thu vào bóng, bóng lắc 3 lần rồi ra kết quả theo công thức trong SPEC.
-- Thành công: ăn mừng, thêm vào bộ sưu tập, nút "Về nhà". Trượt: trừ 10 tin tưởng, trừ 1 bóng; dưới 60 thì về petting.
+- onThrow: bóng bay theo đường cong, con vật thu vào bóng, tung kết quả theo công thức trong SPEC, bóng lắc 1–3 lần (bắt được thì 3 lần) rồi ra kết quả.
+- Thành công: ăn mừng, thêm vào bộ sưu tập, nút "Về nhà". Trượt: trừ 5 tin tưởng, trừ 1 bóng; còn bóng thì ném tiếp ngay (docs/TI-LE-BAT.md).
 - Tin tưởng về 0 hoặc hết 3 bóng: nó chạy khỏi màn hình, 20 giây sau mới xuất hiện lại ở đồng cỏ.
 - Trong throwing và shaking phải bỏ qua mọi động tác.
 - Rời màn thì đặt lại onPet, onThrow và engine.setMode('pet').
