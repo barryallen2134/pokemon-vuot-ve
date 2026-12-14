@@ -62,7 +62,8 @@ Sửa dòng tiến hóa trong `src/config/evolution.ts` (`FORMS` và `EVOLUTION_
 
 ### Nút DEMO +1 TIM
 
-- Chỉ có khi **chạy `npm run dev` và mở `?debug=1`** (`import.meta.env.DEV && params.debug`). Bản build (`npm run build`, GitHub Pages) không có nút này, đã kiểm tra trong `dist/`.
+- Có khi **mở `?debug=1`**, cả lúc `npm run dev` lẫn trên GitHub Pages (`DEMO = params.debug` trong `Home.ts`). Mở bình thường thì không có nút.
+- Khác workflow (mục 6.3 muốn ẩn ở production): người làm đồ án cần bấm thử trên bản GitHub Pages khi trình bày, nên cho hiện theo `?debug=1`.
 - `?debug=1` dùng bản lưu riêng `pokemon-vuot-ve:save:debug`, nên thử tiến hóa không làm bẩn bản lưu thật.
 - Mỗi lần bấm cộng đúng một tim (`BALANCE.friendship.perHeart` điểm) qua cùng hàm với vuốt ve, vẫn chặn ở 100. 
 - Vị trí: nút "+1 tim" (viền nét đứt) trên thẻ, cạnh "Thả ra chơi". Con nào được chọn cũng có, kể cả con không tiến hóa. (Bản đầu đặt ở góc dưới bên phải, dễ bị sót.)

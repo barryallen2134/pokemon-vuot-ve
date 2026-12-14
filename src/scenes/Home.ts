@@ -29,8 +29,11 @@ const rand = (min: number, max: number) => min + Math.random() * (max - min);
 const CARD_PORTRAIT_SCALE = 2;
 /** Khi đang chọn một bạn, các bạn khác không đi vào dưới cột trái (thẻ và khung động tác), chừa 20 px. */
 const COLUMN_RIGHT = HOME_UI.card.x + HOME_UI.card.w + 20;
-/** Nút DEMO "+1 tim" trên thẻ: chỉ khi chạy npm run dev và mở ?debug=1 (bản lưu debug riêng). Bản build không có nút này. */
-const DEMO = import.meta.env.DEV && params.debug;
+/**
+ * Nút DEMO "+1 tim" trên thẻ: có khi mở ?debug=1, cả lúc npm run dev lẫn trên GitHub Pages.
+ * ?debug=1 dùng bản lưu riêng nên bấm thử không đụng bản lưu thật. Mở bình thường thì không có nút.
+ */
+const DEMO = params.debug;
 /** Chế độ ?debug=1: có đủ 14 con, phòng đổi trong bộ nhớ; tim và tiến hóa ghi vào bản lưu debug riêng. */
 let debugRoom: PokemonId[] = POKEMON_IDS.slice(0, BALANCE.home.roomMax);
 
@@ -604,7 +607,7 @@ export class HomeScene extends Phaser.Scene {
             h('button', { class: 'btn ghost', onclick: () => this.release(), title: 'Phím Esc' }, 'Thả ra chơi'),
             // Nằm ngay trên thẻ để con nào được chọn cũng có, kể cả con không tiến hóa
             DEMO
-              ? h('button', { class: 'btn demo-heart', onclick: () => this.demoHeart(), title: 'DEMO: thêm một tim. Chỉ có khi chạy npm run dev với ?debug=1' }, '+1 tim')
+              ? h('button', { class: 'btn demo-heart', onclick: () => this.demoHeart(), title: 'DEMO: thêm một tim. Chỉ có khi mở ?debug=1' }, '+1 tim')
               : null)),
         HOME_UI.card,
       ),
