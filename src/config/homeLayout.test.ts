@@ -16,7 +16,7 @@ describe('bố cục màn Ở nhà', () => {
   });
 
   it('các khối không che nhau (gợi ý ở đáy chỉ hiện khi chưa chọn bạn nào)', () => {
-    const shownTogether = [['title', 'menu', 'card', 'gesture', 'debug'], ['title', 'menu', 'hint', 'debug']];
+    const shownTogether = [['title', 'menu', 'card', 'gesture'], ['title', 'menu', 'hint']];
     for (const group of shownTogether) {
       for (const a of group) for (const b of group) {
         if (a < b) expect(overlaps(HOME_UI[a as keyof typeof HOME_UI], HOME_UI[b as keyof typeof HOME_UI]), `${a} che ${b}`).toBe(false);

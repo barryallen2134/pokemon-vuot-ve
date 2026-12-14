@@ -20,7 +20,7 @@ import { ROOM_FURNITURE, ROOM_PIXEL } from '../sprites/roomArt';
 import { params } from '../state/params';
 import { save } from '../state/save';
 import { sfx } from '../audio/sfx';
-import { h, mountUI, placeRect, toast, uiRoot } from '../ui/dom';
+import { h, mountUI, placeRect, uiRoot } from '../ui/dom';
 import { hearts, muteButton, portrait } from '../ui/hud';
 
 const rand = (min: number, max: number) => min + Math.random() * (max - min);
@@ -29,7 +29,7 @@ const rand = (min: number, max: number) => min + Math.random() * (max - min);
 const CARD_PORTRAIT_SCALE = 2;
 /** Khi đang chọn một bạn, các bạn khác không đi vào dưới cột trái (thẻ và khung động tác), chừa 20 px. */
 const COLUMN_RIGHT = HOME_UI.card.x + HOME_UI.card.w + 20;
-/** Nút DEMO +1 TIM: chỉ khi chạy npm run dev và mở ?debug=1 (bản lưu debug riêng). Bản build không có nút này. */
+/** Nút DEMO "+1 tim" trên thẻ: chỉ khi chạy npm run dev và mở ?debug=1 (bản lưu debug riêng). Bản build không có nút này. */
 const DEMO = import.meta.env.DEV && params.debug;
 /** Chế độ ?debug=1: có đủ 14 con, phòng đổi trong bộ nhớ; tim và tiến hóa ghi vào bản lưu debug riêng. */
 let debugRoom: PokemonId[] = POKEMON_IDS.slice(0, BALANCE.home.roomMax);
@@ -48,7 +48,6 @@ export class HomeScene extends Phaser.Scene {
   private cardTrait!: HTMLElement;
   /** Dòng tiến hóa trên thẻ: còn bao nhiêu tim, cấp tối đa, hoặc nút Tiến hóa. */
   private cardEvo!: HTMLElement;
-  private demoBtn: HTMLButtonElement | null = null;
   /** Hộp chọn dạng tiến hóa đang mở. */
   private evoEl: HTMLElement | null = null;
   /** Đang chạy hiệu ứng tiến hóa: khóa chăm sóc, chọn, Album, chuyển màn. */
@@ -69,7 +68,6 @@ export class HomeScene extends Phaser.Scene {
     this.albumEl = null;
     this.evoEl = null;
     this.evolving = false;
-    this.demoBtn = null;
     this.input.enabled = true;
 
     this.add.image(0, 0, 'room:bg').setOrigin(0).setScale(ROOM_PIXEL).setDepth(-100);
@@ -331,11 +329,7 @@ export class HomeScene extends Phaser.Scene {
   /** DEMO +1 TIM: thêm đúng số điểm của một tim, qua cùng hàm với vuốt ve (giới hạn 100 vẫn giữ). */
   private demoHeart() {
     const a = this.selected;
-    if (!DEMO || this.evolving) return;
-    if (!a) {
-      toast('Chọn một bạn trước rồi bấm DEMO +1 TIM.');
-      return;
-    }
+    if (!DEMO || !a || this.evolving) return;
     this.changeFriendship(a, BALANCE.friendship.perHeart);
   }
 
@@ -607,15 +601,15 @@ export class HomeScene extends Phaser.Scene {
           this.cardTrait,
           this.cardEvo,
           h('div', { class: 'actions' },
-            h('button', { class: 'btn ghost', onclick: () => this.release(), title: 'Phím Esc' }, 'Thả ra chơi'))),
+            h('button', { class: 'btn ghost', onclick: () => this.release(), title: 'Phím Esc' }, 'Thả ra chơi'),
+            // Nằm ngay trên thẻ để con nào được chọn cũng có, kể cả con không tiến hóa
+            DEMO
+              ? h('button', { class: 'btn demo-heart', onclick: () => this.demoHeart(), title: 'DEMO: thêm một tim. Chỉ có khi chạy npm run dev với ?debug=1' }, '+1 tim')
+              : null)),
         HOME_UI.card,
       ),
     );
 
-    if (DEMO) {
-      this.demoBtn = h('button', { class: 'btn', onclick: () => this.demoHeart(), title: 'Chỉ có khi chạy npm run dev với ?debug=1' }, 'DEMO +1 TIM');
-      mountUI(this, placeRect(h('div', { class: 'home home-debug' }, this.demoBtn), HOME_UI.debug));
-    }
   }
 
   private renderCount() {
@@ -668,7 +662,6 @@ export class HomeScene extends Phaser.Scene {
     if (!a) return;
     const s = this.evoState(a);
     const c = canEvolve(s);
-    this.cardEvo.style.display = c.reason === 'NO_RULE' && !message ? 'none' : '';
     if (this.evolving) {
       this.cardEvo.replaceChildren(h('span', { class: 'evo-msg' }, 'Đang tiến hóa…'));
     } else if (message) {
@@ -677,6 +670,8 @@ export class HomeScene extends Phaser.Scene {
       const b = h('button', { class: 'btn good glow', onclick: () => this.openEvolveDialog() }, 'Tiến hóa!');
       b.disabled = !this.arrived || this.evolving;
       this.cardEvo.replaceChildren(b);
+    } else if (c.reason === 'NO_RULE') {
+      this.cardEvo.replaceChildren(h('span', { class: 'evo-msg' }, 'Không có dạng tiến hóa'));
     } else if (c.reason) {
       this.cardEvo.replaceChildren(h('span', { class: 'evo-msg' }, blockText(c.reason, s)));
     }

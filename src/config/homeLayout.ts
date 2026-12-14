@@ -9,8 +9,6 @@ export const HOME_UI = {
   gesture: { x: 12, y: 304, w: 248, h: 218 }, // khung "Đang nhận" và nút động tác
   // Chỉ hiện khi chưa chọn bạn nào
   hint: { x: 12, y: 494, w: 560, h: 36 },
-  // Nút DEMO +1 TIM: chỉ có khi chạy npm run dev với ?debug=1 (docs/TIEN-HOA.md)
-  debug: { x: 788, y: 482, w: 160, h: 46 },
 } as const satisfies Record<string, Rect>;
 
 /**

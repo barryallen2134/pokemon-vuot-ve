@@ -423,8 +423,7 @@ table.guide td {
 /* Tiến hóa (docs/TIEN-HOA.md) */
 .home-card .evo-row { display: flex; align-items: center; min-height: 30px; font-size: 18px; color: var(--p-ui-border); line-height: 1.1; }
 .home-card .evo-row .btn { font-size: 20px; padding: 3px 12px 1px; }
-.home-debug { display: flex; align-items: center; justify-content: flex-end; }
-.home-debug .btn { font-size: 18px; padding: 6px 10px 4px; }
+.home-card .btn.demo-heart { font-size: 18px; padding: 5px 8px 3px; border-style: dashed; }
 .evo-dialog { width: 460px; gap: 10px; font-size: 22px; line-height: 1.15; text-align: center; }
 .evo-dialog.choice { width: 900px; }
 .evo-title { font-size: 30px; }

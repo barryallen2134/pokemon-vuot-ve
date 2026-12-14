@@ -13,7 +13,7 @@ Khi phần đầu và workflow khác nhau, làm theo phần đầu.
   - Cấp 3: mở ở **5 tim**.
 - Cấp tối đa = dạng cuối dòng. Ở cấp tối đa không tiến hóa nữa, dù đủ tim.
 - Riêng Eevee: chỉ một lần tiến hóa, ở **5 tim**, chọn 1 trong 8 dạng. Eevee có cấp tối đa 2.
-- Snorlax, Gengar, Mimikyu, Mew không có dòng tiến hóa: thẻ không hiện cấp, không có dòng tiến hóa.
+- Snorlax, Gengar, Mimikyu, Mew không có dòng tiến hóa: thẻ không hiện cấp, dòng tiến hóa ghi "Không có dạng tiến hóa".
 - Tim không bị trừ khi tiến hóa. Không có cách tăng cấp nào khác ngoài tim, nên không đổi cân bằng gameplay.
 
 | Loài gốc | Cấp 2 (3 tim) | Cấp 3 (5 tim) |
@@ -64,8 +64,8 @@ Sửa dòng tiến hóa trong `src/config/evolution.ts` (`FORMS` và `EVOLUTION_
 
 - Chỉ có khi **chạy `npm run dev` và mở `?debug=1`** (`import.meta.env.DEV && params.debug`). Bản build (`npm run build`, GitHub Pages) không có nút này, đã kiểm tra trong `dist/`.
 - `?debug=1` dùng bản lưu riêng `pokemon-vuot-ve:save:debug`, nên thử tiến hóa không làm bẩn bản lưu thật.
-- Mỗi lần bấm cộng đúng một tim (`BALANCE.friendship.perHeart` điểm) qua cùng hàm với vuốt ve, vẫn chặn ở 100. Chưa chọn bạn nào thì báo chọn bạn trước.
-- Vị trí: `HOME_UI.debug`, góc dưới bên phải.
+- Mỗi lần bấm cộng đúng một tim (`BALANCE.friendship.perHeart` điểm) qua cùng hàm với vuốt ve, vẫn chặn ở 100. 
+- Vị trí: nút "+1 tim" (viền nét đứt) trên thẻ, cạnh "Thả ra chơi". Con nào được chọn cũng có, kể cả con không tiến hóa. (Bản đầu đặt ở góc dưới bên phải, dễ bị sót.)
 
 ### Sprite
 
