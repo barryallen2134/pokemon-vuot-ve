@@ -6,6 +6,8 @@ import { initGesturePanel } from './gesture';
 import { applyPaletteCss } from './ui/theme';
 import { PALETTE } from './config/palette';
 import { sfx } from './audio/sfx';
+import { music } from './audio/music';
+import { save } from './state/save';
 import { BootScene } from './scenes/Boot';
 import { SpriteLabScene } from './scenes/SpriteLab';
 import { TitleScene } from './scenes/Title';
@@ -28,7 +30,7 @@ const game = new Phaser.Game({
   backgroundColor: PALETTE.skyHorizon,
   // #game có đúng cỡ #stage (tính trong stage.ts), FIT phóng canvas vừa khít vào đó
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-  // Âm thanh tự tạo bằng Web Audio trong src/audio/sfx.ts
+  // Âm thanh tự tạo bằng Web Audio trong src/audio/sfx.ts và src/audio/music.ts
   audio: { noAudio: true },
   scene: [BootScene, TitleScene, MeadowScene, EncounterScene, HomeScene, CreditsScene, SpriteLabScene],
 });
@@ -39,6 +41,24 @@ onLayoutChange(() => {
   requestAnimationFrame(() => game.scale.refresh());
 });
 window.addEventListener('resize', relayout);
+
+// Nhạc nền (docs/POKEPAT-NHAC.md Bước 4). Trình duyệt chặn tự phát, nên đợi lần bấm chuột hoặc phím đầu tiên.
+let unlocked = false;
+const wantMusic = () => unlocked && save.music && !save.muted && !document.hidden;
+const unlock = () => {
+  if (unlocked) return;
+  unlocked = true;
+  window.removeEventListener('pointerdown', unlock, true);
+  window.removeEventListener('keydown', unlock, true);
+  if (wantMusic()) music.start();
+};
+window.addEventListener('pointerdown', unlock, true);
+window.addEventListener('keydown', unlock, true);
+// Tab bị ẩn thì dừng nhạc, quay lại thì phát tiếp
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) music.stop();
+  else if (wantMusic()) music.start();
+});
 
 // Tiếng "tách" nhỏ khi bấm nút giao diện
 document.getElementById('ui')?.addEventListener('click', (e) => {

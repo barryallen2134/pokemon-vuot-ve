@@ -1,6 +1,6 @@
 // Đọc manifest PMDCollab, nạp spritesheet, tạo animation và hàm playAnim dùng chung.
 import Phaser from 'phaser';
-import type { PokemonId } from '../config/pokemon';
+import type { SpriteId } from '../config/evolution';
 import { assetUrl } from '../ui/dom';
 
 export interface AnimInfo {
@@ -17,12 +17,15 @@ export interface AnimInfo {
 export interface PokemonSprites {
   dex: string;
   name: string;
+  /** Dạng tiến hóa: loài gốc trong game. */
+  base?: string;
   anims: Record<string, AnimInfo>;
   portraits: Record<string, string>;
 }
 
 export interface Manifest {
-  pokemon: Record<PokemonId, PokemonSprites>;
+  /** 14 loài gốc và các dạng tiến hóa (src/config/evolution.ts). */
+  pokemon: Record<SpriteId, PokemonSprites>;
 }
 
 /** 8 hướng theo thứ tự hàng trong spritesheet PMD. */
@@ -54,12 +57,20 @@ export function getManifest(): Manifest {
   return manifest;
 }
 
-export function spritesOf(id: PokemonId): PokemonSprites {
+export function spritesOf(id: SpriteId): PokemonSprites {
   return getManifest().pokemon[id];
 }
 
+/** Có đủ sprite để hiện dạng này không (Idle đã nạp và có chân dung Normal). */
+export function hasSprites(id: SpriteId, textures?: Phaser.Textures.TextureManager): boolean {
+  const p = manifest?.pokemon[id];
+  const idle = p?.anims.Idle;
+  if (!p || !idle || !p.portraits.Normal) return false;
+  return !textures || textures.exists(sheetKey(idle.file));
+}
+
 const sheetKey = (file: string) => `pmd:${file}`;
-const animKey = (id: PokemonId, anim: string, dir: number) => `${id}:${anim}:${dir}`;
+const animKey = (id: SpriteId, anim: string, dir: number) => `${id}:${anim}:${dir}`;
 
 /** Xếp hàng nạp mọi spritesheet và chân dung có trong manifest. */
 export function queueSprites(loader: Phaser.Loader.LoaderPlugin) {
@@ -81,7 +92,7 @@ export function queueSprites(loader: Phaser.Loader.LoaderPlugin) {
 
 /** Tạo animation Phaser cho mọi Pokémon × animation × hướng. Gọi một lần sau khi nạp xong. */
 export function registerAnimations(anims: Phaser.Animations.AnimationManager) {
-  for (const [id, p] of Object.entries(getManifest().pokemon) as [PokemonId, PokemonSprites][]) {
+  for (const [id, p] of Object.entries(getManifest().pokemon) as [SpriteId, PokemonSprites][]) {
     for (const [name, a] of Object.entries(p.anims)) {
       const count = Math.min(a.cols, a.durations.length);
       for (let row = 0; row < a.rows; row++) {
@@ -118,7 +129,7 @@ function warnOnce(msg: string) {
  */
 export function playAnim(
   sprite: Phaser.GameObjects.Sprite,
-  pokemonId: PokemonId,
+  pokemonId: SpriteId,
   animName: string,
   direction: number = DIR.down,
   loop = true,
@@ -140,7 +151,7 @@ export function playAnim(
 }
 
 /** Tổng thời lượng một vòng animation (ms). */
-export function animDurationMs(pokemonId: PokemonId, animName: string): number {
+export function animDurationMs(pokemonId: SpriteId, animName: string): number {
   const info = spritesOf(pokemonId).anims[animName] ?? spritesOf(pokemonId).anims.Idle;
   return (info.durations.reduce((s, d) => s + d, 0) * 1000) / 60;
 }
@@ -153,7 +164,7 @@ export function dirFromVector(dx: number, dy: number): number {
 }
 
 /** Đường dẫn ảnh chân dung cho thẻ <img>. Thiếu cảm xúc thì dùng Normal. */
-export function portraitUrl(pokemonId: PokemonId, emotion: string): string {
+export function portraitUrl(pokemonId: SpriteId, emotion: string): string {
   const p = spritesOf(pokemonId);
   let file = p.portraits[emotion];
   if (!file) {
@@ -164,7 +175,7 @@ export function portraitUrl(pokemonId: PokemonId, emotion: string): string {
 }
 
 /** Cỡ khung Idle, dùng để ước lượng thân hình khi bấm chuột. */
-export function bodySize(pokemonId: PokemonId): { w: number; h: number } {
+export function bodySize(pokemonId: SpriteId): { w: number; h: number } {
   const a = spritesOf(pokemonId).anims.Idle ?? Object.values(spritesOf(pokemonId).anims)[0];
   return { w: a.frameWidth, h: a.frameHeight };
 }

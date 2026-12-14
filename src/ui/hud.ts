@@ -5,7 +5,9 @@ import { portraitUrl } from '../sprites/pmd';
 import { MAX_HEARTS, heartCount } from '../logic/rules';
 import { save } from '../state/save';
 import { setMuted } from '../audio/sfx';
-import { DIFFICULTY_NAMES, getPokemon, type Difficulty, type PokemonId } from '../config/pokemon';
+import { music } from '../audio/music';
+import { DIFFICULTY_NAMES, getPokemon, isPokemonId, type Difficulty } from '../config/pokemon';
+import type { SpriteId } from '../config/evolution';
 import { drawSpriteAvatar } from './spriteAvatar';
 
 /** Chữ độ khó có màu riêng (docs/MAU-DO-KHO.md): <span class="diff diff-easy">Dễ</span>. */
@@ -39,18 +41,19 @@ export function scoreBar(width: number, mark?: number, goal?: 'ball') {
 /**
  * Chân dung 40×40 phóng theo số nguyên. Con có `avatar: 'sprite'` trong pokemon.ts
  * dùng ảnh vẽ từ sprite đi lại kèm icon cảm xúc (xem src/ui/spriteAvatar.ts).
+ * `id` có thể là loài gốc hoặc dạng tiến hóa.
  */
-export function portrait(id: PokemonId, emotion: string, scale: number) {
+export function portrait(id: SpriteId, emotion: string, scale: number) {
   const size = 40 * scale;
   const img = h('img', { class: 'portrait', width: size, height: size, alt: '', draggable: 'false' });
   const canvas = h('canvas', { class: 'portrait pixel', style: { width: `${size}px`, height: `${size}px` } });
   const box = h('span', { class: 'portrait-box' });
   let shown = '';
-  const set = (newId: PokemonId, newEmotion: string) => {
+  const set = (newId: SpriteId, newEmotion: string) => {
     const key = `${newId}|${newEmotion}`;
     if (key === shown) return;
     shown = key;
-    if (getPokemon(newId).avatar === 'sprite') {
+    if (isPokemonId(newId) && getPokemon(newId).avatar === 'sprite') {
       box.replaceChildren(canvas);
       void drawSpriteAvatar(canvas, newId, newEmotion).catch((err) => console.warn(err));
     } else {
@@ -74,12 +77,38 @@ export function hearts(value: number) {
   );
 }
 
-/** Nút bật/tắt tiếng, nhớ trong bản lưu. */
+type SoundMode = 'all' | 'sfx' | 'off';
+const SOUND_LABEL: Record<SoundMode, string> = { all: 'Âm: bật', sfx: 'Âm: tắt nhạc', off: 'Âm: tắt' };
+const SOUND_TITLE: Record<SoundMode, string> = {
+  all: 'Đang có nhạc và hiệu ứng. Bấm để tắt nhạc',
+  sfx: 'Chỉ có hiệu ứng. Bấm để tắt hết',
+  off: 'Đang tắt tiếng. Bấm để bật nhạc và hiệu ứng',
+};
+const soundMode = (): SoundMode => (save.muted ? 'off' : save.music ? 'all' : 'sfx');
+
+/**
+ * Nút âm thanh xoay vòng 3 trạng thái, nhớ trong bản lưu (docs/POKEPAT-NHAC.md Bước 4):
+ * "Âm: bật" (nhạc + hiệu ứng) -> "Âm: tắt nhạc" (chỉ hiệu ứng) -> "Âm: tắt" -> quay lại.
+ */
 export function muteButton() {
-  const b = h('button', { class: 'btn ghost', title: 'Bật/tắt âm thanh' });
-  const render = () => (b.textContent = save.muted ? 'Âm: tắt' : 'Âm: bật');
+  const b = h('button', { class: 'btn ghost sound-btn' });
+  const render = () => {
+    const m = soundMode();
+    b.textContent = SOUND_LABEL[m];
+    b.title = SOUND_TITLE[m];
+  };
   b.addEventListener('click', () => {
-    setMuted(!save.muted);
+    const m = soundMode();
+    if (m === 'all') {
+      save.setMusic(false);
+      music.stop();
+    } else if (m === 'sfx') {
+      setMuted(true);
+    } else {
+      setMuted(false);
+      save.setMusic(true);
+      music.start();
+    }
     render();
   });
   render();

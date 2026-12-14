@@ -3,6 +3,8 @@ import { BALANCE } from '../config/balance';
 import { POKEMON_IDS, isPokemonId, type PokemonId } from '../config/pokemon';
 import { DECOR_SLOTS, getDecor } from '../config/decor';
 import { earnedItems, place } from '../logic/decor';
+import { isFormId, type FormId } from '../config/evolution';
+import { belongsTo } from '../logic/evolution';
 
 export const SAVE_VERSION = 3;
 
@@ -13,15 +15,23 @@ export interface SaveData {
   /** Các con đang ở trong phòng (tối đa BALANCE.home.roomMax), đều là con đã bắt. */
   room: PokemonId[];
   muted: boolean;
+  /** Nhạc nền (docs/POKEPAT-NHAC.md). Bản lưu cũ chưa có trường này thì coi là bật. */
+  music: boolean;
   congratsShown: boolean;
   /** Quà trang trí: món đã mở, và món đang đặt ở từng ô (id ô -> id món). */
   decor: { unlocked: string[]; placed: Record<string, string> };
+  /**
+   * Dạng hiện tại của con đã tiến hóa (loài gốc -> dạng), docs/TIEN-HOA.md. Chưa tiến hóa thì không có khóa.
+   * Loài gốc vẫn là ID của con đó: tim, phòng, Album đều theo loài gốc, nên tiến hóa không tạo bản sao.
+   */
+  forms: Partial<Record<PokemonId, FormId>>;
 }
 
 export function defaultSave(): SaveData {
   return {
-    version: SAVE_VERSION, caught: [], friendship: {}, room: [], muted: false, congratsShown: false,
+    version: SAVE_VERSION, caught: [], friendship: {}, room: [], muted: false, music: true, congratsShown: false,
     decor: { unlocked: [], placed: {} },
+    forms: {},
   };
 }
 
@@ -49,7 +59,9 @@ export function sanitizeSave(raw: unknown): SaveData {
     }
   }
   d.muted = r.muted === true;
+  d.music = r.music !== false;
   d.decor = sanitizeDecor(r.decor, d);
+  d.forms = sanitizeForms(r.forms);
   if (r.version === 1) {
     d.room = defaultRoom(d.caught);
     d.congratsShown = false;
@@ -62,6 +74,19 @@ export function sanitizeSave(raw: unknown): SaveData {
   }
   d.congratsShown = r.congratsShown === true;
   return d;
+}
+
+/**
+ * Dạng tiến hóa. Bản cũ chưa có thì là {} (chưa con nào tiến hóa). Dạng lạ hoặc không thuộc dòng của loài thì bỏ.
+ * Chạy lại nhiều lần vẫn ra cùng kết quả.
+ */
+function sanitizeForms(raw: unknown): SaveData['forms'] {
+  const out: SaveData['forms'] = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const [id, form] of Object.entries(raw as Record<string, unknown>)) {
+    if (isPokemonId(id) && isFormId(form) && belongsTo(id, form)) out[id] = form;
+  }
+  return out;
 }
 
 /**

@@ -19,6 +19,8 @@ import { DIR } from '../sprites/pmd';
 import { markFled } from '../state/runtime';
 import { save } from '../state/save';
 import { sfx } from '../audio/sfx';
+import { music } from '../audio/music';
+import { MUSIC } from '../config/audio';
 import { h, mountUI, placeRect } from '../ui/dom';
 import { difficultyTag, icon, muteButton, portrait, scoreBar } from '../ui/hud';
 
@@ -119,6 +121,9 @@ export class EncounterScene extends Phaser.Scene {
     this.buildHud();
     this.setState('petting');
 
+    // Nhạc nhỏ lại để nghe rõ tiếng vuốt và tiếng ném bóng (docs/POKEPAT-NHAC.md)
+    music.setVolume(MUSIC.encounterVolume);
+
     void ensureGestureInput();
     setGesturePanelVisible(true, 'dock');
     engine.setMode('pet');
@@ -134,6 +139,7 @@ export class EncounterScene extends Phaser.Scene {
       engine.onPet = () => {};
       engine.onThrow = () => {};
       engine.setMode('pet');
+      music.setVolume(MUSIC.volume);
       setGesturePanelCovered(false);
       setGesturePanelMode('pet');
       setGesturePanelVisible(false);

@@ -6,15 +6,21 @@ import { HOME_UI } from '../config/homeLayout';
 import { SCALE } from '../config/view';
 import { engine, ensureGestureInput, setGesturePanelCovered, setGesturePanelMode, setGesturePanelVisible } from '../gesture';
 import type { GestureLabel } from '../gesture/types';
-import { applyFriendship, friendshipDelta, reactionTo } from '../logic/rules';
+import { applyFriendship, friendshipDelta, heartCount, reactionTo } from '../logic/rules';
+import {
+  blockText, canEvolve, getEvolutionOptions, levelOf, maxLevelOf, spriteName, type EvoState,
+} from '../logic/evolution';
+import type { FormId, SpriteId } from '../config/evolution';
 import { Actor, pickNearest } from '../sprites/actor';
 import { reactionEffect } from '../sprites/effects';
-import { DIR } from '../sprites/pmd';
+import { playEvolution } from '../sprites/evolutionFx';
+import { DIR, hasSprites } from '../sprites/pmd';
+import { prefersReducedMotion } from '../ui/motion';
 import { ROOM_FURNITURE, ROOM_PIXEL } from '../sprites/roomArt';
 import { params } from '../state/params';
 import { save } from '../state/save';
 import { sfx } from '../audio/sfx';
-import { h, mountUI, placeRect } from '../ui/dom';
+import { h, mountUI, placeRect, toast, uiRoot } from '../ui/dom';
 import { hearts, muteButton, portrait } from '../ui/hud';
 
 const rand = (min: number, max: number) => min + Math.random() * (max - min);
@@ -23,7 +29,9 @@ const rand = (min: number, max: number) => min + Math.random() * (max - min);
 const CARD_PORTRAIT_SCALE = 2;
 /** Khi đang chọn một bạn, các bạn khác không đi vào dưới cột trái (thẻ và khung động tác), chừa 20 px. */
 const COLUMN_RIGHT = HOME_UI.card.x + HOME_UI.card.w + 20;
-/** Chế độ ?debug=1: có đủ 14 con, phòng đổi trong bộ nhớ, không ghi vào bản lưu. */
+/** Nút DEMO +1 TIM: chỉ khi chạy npm run dev và mở ?debug=1 (bản lưu debug riêng). Bản build không có nút này. */
+const DEMO = import.meta.env.DEV && params.debug;
+/** Chế độ ?debug=1: có đủ 14 con, phòng đổi trong bộ nhớ; tim và tiến hóa ghi vào bản lưu debug riêng. */
 let debugRoom: PokemonId[] = POKEMON_IDS.slice(0, BALANCE.home.roomMax);
 
 /** Màn Ở nhà: tối đa 6 con đi lại trong phòng, chọn một con để vuốt ve, đổi con qua Album. */
@@ -38,6 +46,13 @@ export class HomeScene extends Phaser.Scene {
   private cardHearts!: HTMLElement;
   private cardScore!: HTMLElement;
   private cardTrait!: HTMLElement;
+  /** Dòng tiến hóa trên thẻ: còn bao nhiêu tim, cấp tối đa, hoặc nút Tiến hóa. */
+  private cardEvo!: HTMLElement;
+  private demoBtn: HTMLButtonElement | null = null;
+  /** Hộp chọn dạng tiến hóa đang mở. */
+  private evoEl: HTMLElement | null = null;
+  /** Đang chạy hiệu ứng tiến hóa: khóa chăm sóc, chọn, Album, chuyển màn. */
+  private evolving = false;
   private titleText!: HTMLElement;
   private hint!: HTMLElement;
   private emptyBox!: HTMLElement;
@@ -52,6 +67,9 @@ export class HomeScene extends Phaser.Scene {
     this.selected = null;
     this.arrived = false;
     this.albumEl = null;
+    this.evoEl = null;
+    this.evolving = false;
+    this.demoBtn = null;
     this.input.enabled = true;
 
     this.add.image(0, 0, 'room:bg').setOrigin(0).setScale(ROOM_PIXEL).setDepth(-100);
@@ -63,14 +81,15 @@ export class HomeScene extends Phaser.Scene {
     this.renderCount();
 
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
-      if (this.albumEl) return;
+      if (this.albumEl || this.evoEl || this.evolving) return;
       const a = this.pick(p.worldX, p.worldY);
       if (a) this.select(a);
       // Bấm chỗ trống trên sàn: thả bạn đang chọn
       else if (p.worldY >= R.wallBottom) this.release();
     });
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
-      this.input.setDefaultCursor(!this.albumEl && this.pick(p.worldX, p.worldY) ? 'pointer' : 'default');
+      const busy = this.albumEl || this.evoEl || this.evolving;
+      this.input.setDefaultCursor(!busy && this.pick(p.worldX, p.worldY) ? 'pointer' : 'default');
     });
 
     // Phím dùng được ngay; khung động tác (và camera) chỉ hiện khi đã chọn một bạn
@@ -88,6 +107,9 @@ export class HomeScene extends Phaser.Scene {
       setGesturePanelVisible(false);
       kb?.off('keydown-ESC');
       this.input.setDefaultCursor('default');
+      // Tắt màn giữa lúc tiến hóa: bản lưu đã ghi xong trước khi hiệu ứng chạy, chỉ cần mở khóa giao diện
+      this.evolving = false;
+      uiRoot().classList.remove('evolving');
       for (const a of this.actors) a.destroy();
       this.actors = [];
     });
@@ -110,9 +132,17 @@ export class HomeScene extends Phaser.Scene {
     else save.setRoom(ids);
   }
 
+  /** Dạng hiện tại (bản lưu), hoặc loài gốc nếu thiếu sprite của dạng đó. */
+  private lookOf(id: PokemonId): SpriteId {
+    const form = save.formOf(id);
+    if (form === id || hasSprites(form, this.textures)) return form;
+    console.warn(`Thiếu sprite của ${form}, tạm hiện ${id}. Chạy lại npm run assets.`);
+    return id;
+  }
+
   private addActor(id: PokemonId, fadeIn = false) {
     const spot = this.randomFreeSpot();
-    const a = new Actor(this, id, spot.x, spot.y, SCALE.homeRoom);
+    const a = new Actor(this, id, spot.x, spot.y, SCALE.homeRoom, this.lookOf(id));
     a.blocked = (x, y, fx, fy) => this.blocked(x, y, a) && !this.escaping(x, y, fx, fy, a);
     this.actors.push(a);
     this.nextThink.set(a, this.time.now + rand(300, 2500));
@@ -209,7 +239,7 @@ export class HomeScene extends Phaser.Scene {
 
   /** Con được chọn ra giữa thảm, phóng SCALE.homeSelected. Cột trái (thẻ, khung động tác) hiện ra. */
   private select(a: Actor) {
-    if (this.selected === a) return;
+    if (this.selected === a || this.evolving) return;
     sfx.click();
     this.unselect();
     this.selected = a;
@@ -233,7 +263,7 @@ export class HomeScene extends Phaser.Scene {
 
   /** Thả bạn đang chọn: cột trái ẩn, camera tắt theo khung động tác. */
   private release() {
-    if (!this.selected) return;
+    if (!this.selected || this.evolving) return;
     this.unselect();
     setGesturePanelVisible(false);
     this.renderCard();
@@ -272,24 +302,163 @@ export class HomeScene extends Phaser.Scene {
 
   /** Esc: đóng Album nếu đang mở, không thì thả bạn đang chọn. Hộp thoại khác đã xử lý Esc thì thôi. */
   private onEsc(e?: KeyboardEvent) {
-    if (e?.defaultPrevented) return;
-    if (this.albumEl) this.closeAlbum();
+    if (e?.defaultPrevented || this.evolving) return;
+    if (this.evoEl) this.closeEvolveDialog();
+    else if (this.albumEl) this.closeAlbum();
     else this.release();
   }
 
   private onPet(label: GestureLabel) {
     const a = this.selected;
-    if (!a || !this.arrived || this.albumEl) return;
+    if (!a || !this.arrived || this.albumEl || this.evoEl || this.evolving) return;
     const reaction = reactionTo(a.def, label);
     const [emotion, anim] = expressionFor(a.def, label);
-    this.cardPortrait.set(a.id, emotion);
+    this.cardPortrait.set(a.look, emotion);
     a.express(anim, BALANCE.expressionMs, () => {
-      if (this.selected === a) this.cardPortrait.set(a.id, a.def.idle[0]);
+      if (this.selected === a) this.cardPortrait.set(a.look, a.def.idle[0]);
     });
-    save.setFriendship(a.id, applyFriendship(save.friendship(a.id), friendshipDelta(reaction)));
+    this.changeFriendship(a, friendshipDelta(reaction));
     reactionEffect(this, reaction, a.x, a.headY(), 4);
     sfx[reaction]();
+  }
+
+  /** Đổi điểm thân thiết: dùng chung cho vuốt ve và nút DEMO +1 TIM. */
+  private changeFriendship(a: Actor, delta: number) {
+    save.setFriendship(a.id, applyFriendship(save.friendship(a.id), delta));
     this.renderCardStats();
+  }
+
+  /** DEMO +1 TIM: thêm đúng số điểm của một tim, qua cùng hàm với vuốt ve (giới hạn 100 vẫn giữ). */
+  private demoHeart() {
+    const a = this.selected;
+    if (!DEMO || this.evolving) return;
+    if (!a) {
+      toast('Chọn một bạn trước rồi bấm DEMO +1 TIM.');
+      return;
+    }
+    this.changeFriendship(a, BALANCE.friendship.perHeart);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Tiến hóa (docs/TIEN-HOA.md)
+  // ---------------------------------------------------------------------------
+
+  private evoState(a: Actor): EvoState {
+    return { species: a.id, form: save.formOf(a.id), hearts: heartCount(save.friendship(a.id)) };
+  }
+
+  /** Hộp xác nhận: một dạng thì hỏi lại, Eevee thì chọn 1 trong 8. Chưa đủ điều kiện thì không mở. */
+  private openEvolveDialog() {
+    const a = this.selected;
+    if (!a || !this.arrived || this.evolving || this.evoEl || this.albumEl) return;
+    const s = this.evoState(a);
+    const options = getEvolutionOptions(s);
+    if (options.length === 0) {
+      this.renderEvo();
+      return;
+    }
+    sfx.click();
+    setGesturePanelCovered(true);
+    const expected = s.form;
+    const name = spriteName(expected);
+    let chosen: FormId | null = options.length === 1 ? options[0].id : null;
+
+    const confirm = h('button', { class: 'btn good', onclick: () => go() }, 'Xác nhận tiến hóa');
+    const cancel = h('button', { class: 'btn ghost', onclick: () => this.closeEvolveDialog(), title: 'Phím Esc' }, 'Hủy');
+    const cells = options.map((f) => {
+      const b = h('button', { class: 'btn evo-option', title: `${f.name} · hệ ${f.type}` },
+        portrait(f.id, 'Normal', 2).el,
+        h('div', { class: 'evo-name' }, f.name),
+        h('div', { class: 'evo-type' }, `Hệ ${f.type}`));
+      b.addEventListener('click', () => {
+        chosen = f.id;
+        render();
+      });
+      return { b, f };
+    });
+    const render = () => {
+      for (const c of cells) {
+        c.b.classList.toggle('on', c.f.id === chosen);
+        c.b.setAttribute('aria-pressed', String(c.f.id === chosen));
+      }
+      confirm.disabled = !chosen;
+    };
+    // Bấm xác nhận nhiều lần: chỉ lần đầu có tác dụng (nút khóa ngay, hộp đóng lại)
+    const go = () => {
+      if (!chosen || confirm.disabled) return;
+      confirm.disabled = true;
+      const target = chosen;
+      this.closeEvolveDialog();
+      this.startEvolution(a, expected, target);
+    };
+
+    const choice = options.length > 1;
+    this.evoEl = mountUI(this, h('div', { class: 'modal-backdrop' },
+      h('div', { class: `panel col evo-dialog${choice ? ' choice' : ''}` },
+        h('div', { class: 'evo-title' }, choice ? `${name} muốn tiến hóa!` : `Cho ${name} tiến hóa?`),
+        h('div', { class: 'muted' }, choice
+          ? 'Chọn một dạng. Đã chọn thì không đổi lại được.'
+          : `${name} sẽ thành ${options[0].name}. Tim và tính cách giữ nguyên.`),
+        h('div', { class: 'evo-grid' }, ...cells.map((c) => c.b)),
+        h('div', { class: 'row', style: { justifyContent: 'center', gap: '12px' } }, cancel, confirm))));
+    this.evoEl.addEventListener('pointerdown', (e) => {
+      if (e.target === this.evoEl) this.closeEvolveDialog();
+    });
+    render();
+    (choice ? cells[0].b : confirm).focus();
+  }
+
+  /** Hủy: đóng hộp, không đổi gì. */
+  private closeEvolveDialog() {
+    if (!this.evoEl) return;
+    this.evoEl.remove();
+    this.evoEl = null;
+    if (!this.albumEl && !this.evolving) setGesturePanelCovered(false);
+  }
+
+  /**
+   * Tiến hóa thật: kiểm tra sprite dạng mới, ghi bản lưu (save.evolve kiểm tra lại mọi điều kiện),
+   * rồi mới chạy hiệu ứng. Tắt màn giữa chừng thì bản lưu vẫn là dạng mới hoàn chỉnh.
+   */
+  private startEvolution(a: Actor, expected: SpriteId, target: FormId) {
+    if (this.evolving || this.selected !== a) return;
+    if (!hasSprites(target, this.textures)) {
+      console.warn(`Thiếu sprite của ${target}: chưa tiến hóa. Chạy lại npm run assets.`);
+      this.renderEvo(`Thiếu hình của ${spriteName(target)}, chưa tiến hóa được.`);
+      return;
+    }
+    const res = save.evolve(a.id, expected, target);
+    if (!res.ok) {
+      this.renderEvo(blockText(res.reason, this.evoState(a)));
+      return;
+    }
+    this.evolving = true;
+    uiRoot().classList.add('evolving');
+    this.renderEvo();
+    setGesturePanelCovered(true);
+    a.cancelExpression();
+    const c = rugCenter();
+    a.setPos(c.x, c.y);
+    const before = spriteName(expected);
+    const note = h('div', { class: 'panel evo-note', role: 'status', 'aria-live': 'polite' }, 'Đang tiến hóa…');
+    const layer = mountUI(this, h('div', { class: 'layer evo-layer' }, note));
+    sfx.evolve();
+    playEvolution(this, a, target, {
+      reduced: prefersReducedMotion(),
+      onSwap: () => {
+        a.setLook(target);
+        this.cardPortrait.set(target, 'Normal');
+        this.renderCard();
+      },
+      onDone: () => {
+        note.textContent = `${before} đã tiến hóa thành ${spriteName(target)}!`;
+        this.evolving = false;
+        uiRoot().classList.remove('evolving');
+        if (!this.albumEl && !this.evoEl) setGesturePanelCovered(false);
+        this.renderCard();
+        this.time.delayedCall(2500, () => layer.remove());
+      },
+    });
   }
 
   // ---------------------------------------------------------------------------
@@ -297,7 +466,8 @@ export class HomeScene extends Phaser.Scene {
   // ---------------------------------------------------------------------------
 
   private openAlbum() {
-    if (this.albumEl) return;
+    if (this.albumEl || this.evolving) return;
+    this.closeEvolveDialog();
     sfx.click();
     // Khung Động tác nằm ngoài lớp #ui và vẽ đè lên trên, nên ẩn đi khi mở Album
     setGesturePanelCovered(true);
@@ -328,12 +498,12 @@ export class HomeScene extends Phaser.Scene {
       el.replaceChildren(
         h('div', { class: 'panel col album', style: { width: '780px', alignItems: 'center' } },
           h('div', { style: { fontSize: '30px', color: 'var(--p-ui-border)' } }, `Phòng đã đủ ${max} bạn`),
-          h('div', {}, `Cho ai ra Album để ${def.name} vào phòng?`),
+          h('div', {}, `Cho ai ra Album để ${spriteName(this.lookOf(def.id))} vào phòng?`),
           h('div', { class: 'swap-list' },
             ...room.map((id) =>
               h('button', { class: 'btn', onclick: () => this.swap(id, swapFor) },
-                portrait(id, getPokemon(id).idle[0], 2).el,
-                getPokemon(id).name))),
+                portrait(this.lookOf(id), getPokemon(id).idle[0], 2).el,
+                spriteName(this.lookOf(id))))),
           h('button', { class: 'btn ghost', onclick: () => this.renderAlbum() }, 'Thôi')),
       );
       return;
@@ -344,13 +514,15 @@ export class HomeScene extends Phaser.Scene {
         return h('div', { class: 'album-cell unknown', title: 'Chưa gặp' }, '?');
       }
       const inRoom = room.includes(p.id);
+      const look = this.lookOf(p.id);
+      const name = spriteName(look);
       return h('div', { class: `album-cell${inRoom ? ' in-room' : ''}` },
-        portrait(p.id, p.idle[0], 2).el,
-        h('div', {}, p.name),
+        portrait(look, p.idle[0], 2).el,
+        h('div', {}, name),
         hearts(save.friendship(p.id)),
         inRoom
           ? h('div', { class: 'tag' }, 'Trong phòng')
-          : h('button', { class: 'btn good', onclick: () => this.putInRoom(p.id), title: `Cho ${p.name} vào phòng` }, 'Vào phòng'));
+          : h('button', { class: 'btn good', onclick: () => this.putInRoom(p.id), title: `Cho ${name} vào phòng` }, 'Vào phòng'));
     });
     el.replaceChildren(
       h('div', { class: 'panel col album' },
@@ -424,6 +596,7 @@ export class HomeScene extends Phaser.Scene {
     this.cardHearts = h('div');
     this.cardScore = h('div', { class: 'score' });
     this.cardTrait = h('div', { class: 'trait' });
+    this.cardEvo = h('div', { class: 'evo-row' });
     this.card = mountUI(
       this,
       placeRect(
@@ -432,11 +605,17 @@ export class HomeScene extends Phaser.Scene {
             this.cardPortrait.el,
             h('div', { class: 'info' }, this.cardName, this.cardHearts, this.cardScore)),
           this.cardTrait,
+          this.cardEvo,
           h('div', { class: 'actions' },
             h('button', { class: 'btn ghost', onclick: () => this.release(), title: 'Phím Esc' }, 'Thả ra chơi'))),
         HOME_UI.card,
       ),
     );
+
+    if (DEMO) {
+      this.demoBtn = h('button', { class: 'btn', onclick: () => this.demoHeart(), title: 'Chỉ có khi chạy npm run dev với ?debug=1' }, 'DEMO +1 TIM');
+      mountUI(this, placeRect(h('div', { class: 'home home-debug' }, this.demoBtn), HOME_UI.debug));
+    }
   }
 
   private renderCount() {
@@ -462,8 +641,8 @@ export class HomeScene extends Phaser.Scene {
       return;
     }
     this.card.style.display = '';
-    if (!a.expressing) this.cardPortrait.set(a.id, a.def.idle[0]);
-    this.cardName.textContent = a.def.name;
+    if (!a.expressing) this.cardPortrait.set(a.look, a.def.idle[0]);
+    this.cardName.textContent = spriteName(a.look);
     this.cardTrait.textContent = a.def.personality;
     this.renderCardStats();
   }
@@ -473,12 +652,41 @@ export class HomeScene extends Phaser.Scene {
     if (!a) return;
     const f = save.friendship(a.id);
     this.cardHearts.replaceChildren(hearts(f));
-    this.cardScore.textContent = `Thân thiết ${f}/100`;
+    const max = maxLevelOf(a.id);
+    // Có dòng tiến hóa thì hiện cấp (giai đoạn tiến hóa) trước điểm thân thiết
+    this.cardScore.textContent = max > 1 ? `Cấp ${levelOf(a.id, save.formOf(a.id))}/${max} · ${f}/100` : `Thân thiết ${f}/100`;
+    this.cardScore.title = `Thân thiết ${f}/100`;
+    this.renderEvo();
+  }
+
+  /**
+   * Dòng tiến hóa: con không có dòng tiến hóa thì ẩn; đủ điều kiện thì nút "Tiến hóa!";
+   * không thì lý do (còn mấy tim, hoặc cấp tối đa). `message` ghi đè lời (ví dụ lỗi thiếu hình).
+   */
+  private renderEvo(message?: string) {
+    const a = this.selected;
+    if (!a) return;
+    const s = this.evoState(a);
+    const c = canEvolve(s);
+    this.cardEvo.style.display = c.reason === 'NO_RULE' && !message ? 'none' : '';
+    if (this.evolving) {
+      this.cardEvo.replaceChildren(h('span', { class: 'evo-msg' }, 'Đang tiến hóa…'));
+    } else if (message) {
+      this.cardEvo.replaceChildren(h('span', { class: 'evo-msg' }, message));
+    } else if (c.allowed) {
+      const b = h('button', { class: 'btn good glow', onclick: () => this.openEvolveDialog() }, 'Tiến hóa!');
+      b.disabled = !this.arrived || this.evolving;
+      this.cardEvo.replaceChildren(b);
+    } else if (c.reason) {
+      this.cardEvo.replaceChildren(h('span', { class: 'evo-msg' }, blockText(c.reason, s)));
+    }
   }
 
 
   private go(scene: string) {
+    if (this.evolving) return;
     this.input.enabled = false;
+    this.closeEvolveDialog();
     this.closeAlbum();
     this.cameras.main.fadeOut(200);
     this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start(scene));

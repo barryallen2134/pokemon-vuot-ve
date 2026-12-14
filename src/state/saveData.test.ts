@@ -75,5 +75,35 @@ describe('bản lưu', () => {
     expect(s.decor.unlocked).toEqual(['eevee-qua']);
     expect(s.decor.placed).toEqual({ 'san-1': 'eevee-qua' });
   });
+
+  it('tiến hóa: bản cũ chưa có forms thì đọc như chưa con nào tiến hóa, giữ nguyên tim và phòng', () => {
+    const old = { version: SAVE_VERSION, caught: ['eevee', 'pikachu'], friendship: { eevee: 100, pikachu: 60 }, room: ['eevee'] };
+    const s = sanitizeSave(old);
+    expect(s.forms).toEqual({});
+    expect(s.friendship).toEqual({ eevee: 100, pikachu: 60 });
+    expect(s.room).toEqual(['eevee']);
+    expect(sanitizeSave({ version: 1, caught: ['eevee'] }).forms).toEqual({});
+  });
+
+  it('tiến hóa: giữ dạng hợp lệ, bỏ dạng lạ hoặc sai dòng; chạy lại nhiều lần vẫn vậy', () => {
+    const raw = {
+      version: SAVE_VERSION,
+      caught: ['eevee', 'charmander', 'pikachu', 'snorlax'],
+      friendship: { eevee: 100 },
+      forms: { eevee: 'umbreon', charmander: 'charizard', pikachu: 'golduck', snorlax: 'raichu', xyz: 'raichu', mew: 'nope' },
+    };
+    const once = sanitizeSave(raw);
+    expect(once.forms).toEqual({ eevee: 'umbreon', charmander: 'charizard' });
+    const twice = sanitizeSave(JSON.parse(JSON.stringify(once)));
+    expect(twice).toEqual(once);
+    // Không tạo bản sao: danh sách đã bắt vẫn theo loài gốc
+    expect(once.caught).toEqual(['eevee', 'charmander', 'pikachu', 'snorlax']);
+  });
+
+  it('nhạc nền: bản lưu cũ chưa có trường music thì bật, đã tắt thì giữ tắt', () => {
+    expect(sanitizeSave({ version: SAVE_VERSION, caught: [] }).music).toBe(true);
+    expect(sanitizeSave({ version: 1, caught: [] }).music).toBe(true);
+    expect(sanitizeSave({ version: SAVE_VERSION, caught: [], music: false }).music).toBe(false);
+  });
 });
 

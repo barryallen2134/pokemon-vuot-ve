@@ -23,7 +23,7 @@ Game web 2D pixel: gặp 14 Pokémon hoang dã, làm quen bằng động tác ta
 1. **Đồng cỏ:** 14 con đi lại tự do trên đồng cỏ rộng gấp đôi màn hình, kéo chuột hoặc phím mũi tên để cuộn ngang. Người chơi bấm vào một con để tiếp cận.
 2. **Làm quen:** động tác nó thích làm thanh tin tưởng tăng, động tác nó ghét làm thanh giảm. Về 0 thì nó bỏ chạy.
 3. **Ném bóng:** khi tin tưởng từ 60 trở lên, bấm "Lấy bóng", nắm tay rồi xòe tay để ném.
-4. **Ở nhà:** tối đa 6 con đã bắt sống trong phòng, các con khác nằm trong Album và đổi vào phòng được. Vuốt ve để xem biểu cảm và tăng điểm thân thiết.
+4. **Ở nhà:** tối đa 6 con đã bắt sống trong phòng, các con khác nằm trong Album và đổi vào phòng được. Vuốt ve để xem biểu cảm và tăng điểm thân thiết. Đủ 3 tim / 5 tim thì cho tiến hóa (xem `docs/TIEN-HOA.md`).
 
 ### Lựa chọn kỹ thuật
 
@@ -114,6 +114,7 @@ Khi không có động tác: chân dung Normal + Idle. Riêng Snorlax: Normal + 
 | Số bóng mỗi lần gặp | 3, hết bóng thì nó bỏ đi |
 | Con bỏ chạy quay lại sau | 20 giây |
 | Thân thiết ở nhà | từ 0 đến 100; thích +5, bình thường +2, ghét −3; mỗi 20 điểm là một tim |
+| Tiến hóa | cấp 2 mở ở 3 tim, cấp 3 mở ở 5 tim; Eevee chọn 1 trong 8 dạng ở 5 tim; cấp tối đa thì không tiến hóa (`src/config/evolution.ts`, `docs/TIEN-HOA.md`) |
 | Số con trong phòng | tối đa 6; con mới bắt tự vào phòng nếu còn chỗ, không thì nằm trong Album |
 
 **Cơ hội bắt** (chi tiết và lý do ở `docs/TI-LE-BAT.md`; con số trong `BALANCE.catch`, công thức trong `src/logic/catch.ts`):
@@ -134,6 +135,7 @@ Khi không có động tác: chân dung Normal + Idle. Riêng Snorlax: Normal + 
 - Canvas 960×540, đồng cỏ rộng 1920. Cỡ phóng sprite luôn là số nguyên: đồng cỏ 3, 4 hoặc 5 theo xa gần (`depthScale`), trong phòng 4, làm quen và con đang chọn ở nhà 6, chân dung 4. Bảng đầy đủ ở mục 3 của `docs/UPGRADE.md`.
 - `y` của mỗi con là chỗ chân chạm đất (`groundY`). Xa gần, bóng đổ và thứ tự vẽ đều tính từ số này.
 - Nền đồng cỏ gồm nhiều lớp trôi theo tốc độ khác nhau khi cuộn, bảng màu ban ngày trong `src/config/palette.ts`. Mọi hình nền vẽ một lần lúc tải, không vẽ lại mỗi khung hình.
+- Save phiên bản 3 có thêm `forms` (dạng tiến hóa của từng con; bản cũ thiếu thì coi như chưa tiến hóa, không tăng phiên bản). `?debug=1` dùng bản lưu riêng `pokemon-vuot-ve:save:debug`.
 - Save phiên bản 3 có thêm quà trang trí (món đã mở, món đặt ở từng ô); mở bản v1 hoặc v2 thì các món đã đủ tim được mở luôn. Save phiên bản 2 có thêm danh sách con trong phòng. Save phiên bản 1 (7 con) mở được: giữ con đã bắt và thân thiết, tự xếp tối đa 6 con vào phòng; người đã bắt đủ 7 con cũ thấy 7/14 và không hiện màn chúc mừng.
 
 ### Giao diện màn Làm quen
@@ -416,7 +418,7 @@ Bóng vẽ pixel bằng code.
 ```text
 Đọc docs/SPEC.md rồi làm các phần sau.
 - save.ts: lưu bộ sưu tập và thân thiết vào localStorage, bọc try/catch, có số phiên bản. Nút "Chơi lại từ đầu" có hỏi xác nhận bằng hộp thoại trong game.
-- Âm thanh 8-bit tạo bằng Web Audio: vuốt thích, vuốt ghét, ném, lắc, bắt được. Có nút tắt tiếng. Không dùng nhạc hay tiếng kêu từ game gốc.
+- Hiệu ứng 8-bit tạo bằng Web Audio: vuốt thích, vuốt ghét, ném, lắc, bắt được. Nhạc nền Littleroot Town phát từ file MIDI qua Web Audio, ghi nguồn trong Credits, tắt được bằng MUSIC.enabled. Không dùng tiếng kêu từ game gốc. Nút âm có 3 trạng thái: bật, tắt nhạc, tắt (docs/POKEPAT-NHAC.md).
 - Màn Credits đọc credits.json, liệt kê người vẽ theo từng Pokémon, link https://sprites.pmdcollab.org và giấy phép CC BY-NC 4.0, kèm câu phi thương mại trong SPEC.
 - Màn mở đầu: Bắt đầu, Hướng dẫn động tác, Credits.
 - Thu phục đủ 7 con thì hiện màn chúc mừng.

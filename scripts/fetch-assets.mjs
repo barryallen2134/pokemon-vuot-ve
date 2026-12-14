@@ -1,6 +1,8 @@
 #!/usr/bin/env node
-// Tải sprite và chân dung từ PMDCollab/SpriteCollab cho mọi Pokémon trong src/config/pokemon.ts.
+// Tải sprite và chân dung từ PMDCollab/SpriteCollab cho mọi Pokémon trong src/config/pokemon.ts
+// và mọi dạng tiến hóa trong src/config/evolution.ts (mảng FORMS).
 // pokemon.ts là nguồn chung duy nhất: danh sách con, bảng biểu cảm và meadowAnims đều đọc từ đó.
+// Dạng tiến hóa dùng bảng biểu cảm của loài gốc; thiếu biểu cảm thì game tự dùng Idle / Normal.
 // Ghi public/assets/pmd/manifest.json (cỡ khung, thời lượng, số cột/hàng)
 // và public/assets/pmd/credits.json (tên người vẽ đã tra từ mã Discord).
 // Chạy: npm run assets   (Node 18+, không cần thư viện ngoài)
@@ -15,10 +17,15 @@ const OUT = join(ROOT, 'public', 'assets', 'pmd');
 
 /** Animation luôn tải, ngoài các animation trong bảng biểu cảm. */
 const BASE_ANIMS = ['Idle', 'Walk', 'Sleep', 'Hurt', 'Hop', 'Rotate'];
-/** Chân dung luôn tải. */
-const BASE_PORTRAITS = ['Normal'];
+/** Chân dung luôn tải. Happy: màn Làm quen hiện khi bắt được (Encounter.caught). */
+const BASE_PORTRAITS = ['Normal', 'Happy'];
 
 const missing = [];
+/** Thiếu ở dạng tiến hóa nhưng game có dự phòng (Idle, Normal): chỉ cảnh báo. */
+const softMissing = [];
+/** Dạng tiến hóa bắt buộc phải có những thứ này. */
+const FORM_REQUIRED_ANIMS = ['Idle', 'Walk'];
+const FORM_REQUIRED_PORTRAITS = ['Normal'];
 
 // ---------------------------------------------------------------------------
 // 1. Đọc danh sách Pokémon và bảng biểu cảm từ src/config/pokemon.ts
@@ -48,16 +55,31 @@ async function readPokemonConfig() {
   });
 }
 
+/** Mảng FORMS trong src/config/evolution.ts: mỗi dạng lấy bảng biểu cảm của loài gốc. */
+async function readFormsConfig(list) {
+  const src = await readFile(join(ROOT, 'src', 'config', 'evolution.ts'), 'utf8');
+  const start = src.indexOf('export const FORMS:');
+  const end = src.indexOf('\n];', start);
+  if (start < 0 || end < 0) throw new Error('Không tìm thấy mảng FORMS trong evolution.ts');
+  const body = src.slice(start, end);
+  const rows = [...body.matchAll(/id:\s*'([a-z0-9_]+)',\s*name:\s*'([^']+)',\s*dex:\s*'(\d{4})',\s*base:\s*'([a-z0-9_]+)'/g)];
+  return rows.map((m) => {
+    const base = list.find((p) => p.id === m[4]);
+    if (!base) throw new Error(`Dạng ${m[1]} có base '${m[4]}' không có trong pokemon.ts`);
+    return { id: m[1], name: m[2], dex: m[3], base: base.id, soft: true, portraits: base.portraits, anims: base.anims };
+  });
+}
+
 // ---------------------------------------------------------------------------
 // 2. Tải file
 // ---------------------------------------------------------------------------
-async function download(path, { binary = false } = {}) {
+async function download(path, { binary = false, optional = false } = {}) {
   const url = REPO + path;
   for (let attempt = 1; attempt <= 3; attempt++) {
     try {
       const res = await fetch(url);
       if (res.status === 404) {
-        missing.push(path);
+        (optional ? softMissing : missing).push(path);
         return null;
       }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -171,6 +193,8 @@ function unique(arr) {
 async function main() {
   const list = await readPokemonConfig();
   console.log(`Đọc được ${list.length} Pokémon: ${list.map((p) => p.name).join(', ')}`);
+  const forms = await readFormsConfig(list);
+  console.log(`Và ${forms.length} dạng tiến hóa: ${forms.map((p) => p.name).join(', ')}`);
 
   const creditNamesText = await download('credit_names.txt');
   if (!creditNamesText) fail();
@@ -190,7 +214,10 @@ async function main() {
     pokemon: [],
   };
 
-  for (const p of list) {
+  for (const p of [...list, ...forms]) {
+    /** Với dạng tiến hóa, chỉ Idle, Walk, Normal là bắt buộc. */
+    const optAnim = (a) => Boolean(p.soft) && !FORM_REQUIRED_ANIMS.includes(a);
+    const optPortrait = (e) => Boolean(p.soft) && !FORM_REQUIRED_PORTRAITS.includes(e);
     process.stdout.write(`  ${p.dex} ${p.name.padEnd(11)} `);
     const xml = await download(`sprite/${p.dex}/AnimData.xml`);
     if (!xml) {
@@ -205,7 +232,7 @@ async function main() {
     for (const anim of p.anims) {
       const src = resolveCopy(animData, anim);
       if (!src) {
-        missing.push(`sprite/${p.dex}/AnimData.xml: không có animation "${anim}"`);
+        (optAnim(anim) ? softMissing : missing).push(`sprite/${p.dex}/AnimData.xml: không có animation "${anim}"`);
         continue;
       }
       sheetNames.add(src);
@@ -247,7 +274,7 @@ async function main() {
     }
 
     // Chân dung
-    const portraitBufs = await pool(p.portraits.map((e) => () => download(`portrait/${p.dex}/${e}.png`, { binary: true })));
+    const portraitBufs = await pool(p.portraits.map((e) => () => download(`portrait/${p.dex}/${e}.png`, { binary: true, optional: optPortrait(e) })));
     const portraits = {};
     p.portraits.forEach((e, i) => {
       if (!portraitBufs[i]) return;
@@ -263,16 +290,21 @@ async function main() {
     ]);
     credits.pokemon.push({
       id: p.id,
+      ...(p.base ? { base: p.base } : {}),
       name: p.name,
       dex: p.dex,
       sprite: spriteCredits ? parseCredits(spriteCredits, sheetList, names) : [],
       portrait: portraitCredits ? parseCredits(portraitCredits, p.portraits, names) : [],
     });
 
-    manifest.pokemon[p.id] = { dex: p.dex, name: p.name, anims, portraits };
+    manifest.pokemon[p.id] = { dex: p.dex, name: p.name, ...(p.base ? { base: p.base } : {}), anims, portraits };
     console.log(`${Object.keys(anims).length} animation, ${Object.keys(portraits).length} chân dung`);
   }
 
+  if (softMissing.length) {
+    console.warn('\nDạng tiến hóa thiếu biểu cảm (game dùng Idle / Normal thay):');
+    for (const m of softMissing) console.warn(`  - ${m}`);
+  }
   if (missing.length) fail();
 
   // Ghi ra đĩa: xóa ảnh cũ để không sót file thừa khi đổi bảng biểu cảm

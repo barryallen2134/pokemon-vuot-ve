@@ -1,10 +1,11 @@
-// Âm thanh 8-bit tạo bằng Web Audio. Không dùng nhạc hay tiếng kêu từ game gốc.
+// Hiệu ứng âm thanh 8-bit tạo bằng Web Audio. AudioContext dùng chung với nhạc nền (src/audio/music.ts).
+// Không dùng tiếng kêu từ game gốc.
 import { save } from '../state/save';
 
 let ctx: AudioContext | null = null;
 
-function audio(): AudioContext | null {
-  if (save.muted) return null;
+/** AudioContext dùng chung cho hiệu ứng và nhạc nền; tạo lần đầu khi cần, đánh thức nếu đang ngủ. */
+export function getAudioContext(): AudioContext | null {
   try {
     ctx ??= new AudioContext();
     if (ctx.state === 'suspended') void ctx.resume();
@@ -12,6 +13,11 @@ function audio(): AudioContext | null {
   } catch {
     return null;
   }
+}
+
+function audio(): AudioContext | null {
+  if (save.muted) return null;
+  return getAudioContext();
 }
 
 interface ToneOpts {
@@ -104,6 +110,11 @@ export const sfx = {
   },
   flee() {
     [76, 72, 67, 60].forEach((n, i) => tone(NOTE(n), i * 0.09, 0.1, { type: 'triangle', vol: 0.07 }));
+  },
+  /** Tiến hóa: chuỗi nốt đi lên khi vòng sáng quay, rồi hợp âm sáng lúc đổi dạng (docs/TIEN-HOA.md). */
+  evolve() {
+    [60, 64, 67, 72, 64, 67, 72, 76, 67, 72, 76, 79].forEach((n, i) => tone(NOTE(n), 0.4 + i * 0.13, 0.1, { type: 'triangle', vol: 0.05 }));
+    for (const n of [72, 76, 79, 84]) tone(NOTE(n), 2.15, 0.9, { vol: 0.035 });
   },
   takeBall() {
     tone(NOTE(79), 0, 0.06, { vol: 0.04 });

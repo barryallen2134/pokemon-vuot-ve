@@ -1,4 +1,4 @@
-# Pokémon: Làm Quen & Vuốt Ve
+# PokePat
 
 Game web 2D pixel (đồ án học tập phi thương mại): gặp 14 Pokémon hoang dã trên đồng cỏ 2.5D cuộn ngang, làm quen bằng động tác tay, ném bóng thu phục, rồi mang về nhà vuốt ve. Luật chơi đầy đủ ở [docs/SPEC.md](docs/SPEC.md), phần nâng cấp ở [docs/UPGRADE.md](docs/UPGRADE.md), luật cho AI ở [AGENTS.md](AGENTS.md).
 
@@ -63,3 +63,5 @@ Làm theo mục 6 của [docs/SPEC.md](docs/SPEC.md): tạo `src/gesture/teachab
 ## Ghi nguồn
 
 Sprite và chân dung Pokémon từ [PMDCollab SpriteCollab](https://sprites.pmdcollab.org/), giấy phép [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). Tên người vẽ từng con có trong màn Credits. Pokémon thuộc Nintendo, Creatures, GAME FREAK.
+
+Nhạc nền Littleroot Town (Pokémon Ruby & Sapphire) phát từ `public/audio/littleroot-town.mid` bằng âm thanh 8-bit tự tạo, nguồn ghi trong màn Credits (điền link tải file vào `MUSIC.sourceUrl`). Tắt nhạc cho mọi người: đặt `MUSIC.enabled = false` trong `src/config/audio.ts`, hoặc xóa file nhạc. Người chơi tự tắt bằng nút "Âm".

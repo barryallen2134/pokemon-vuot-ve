@@ -87,7 +87,7 @@ export interface Rect { x: number; y: number; w: number; h: number }
 
 export const ENCOUNTER_UI = {
   status: { x: 12, y: 12, w: 312, h: 142 },    // tên, tin tưởng, cơ hội bắt, bóng
-  menu: { x: 728, y: 12, w: 220, h: 48 },      // âm thanh, rời đi
+  menu: { x: 676, y: 12, w: 272, h: 48 },      // âm thanh (3 trạng thái), rời đi
   portrait: { x: 12, y: 358, w: 166, h: 166 }, // biểu cảm, phóng 4 lần
   message: { x: 190, y: 420, w: 514, h: 104 }, // lời dẫn và nút chính
   gesture: { x: 716, y: 334, w: 232, h: 190 }, // webcam hoặc 6 nút động tác

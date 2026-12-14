@@ -73,7 +73,8 @@ export class TitleScene extends Phaser.Scene {
     mountUI(
       this,
       h('div', { class: 'layer col', style: { alignItems: 'center', paddingTop: '36px', gap: '12px' } },
-        h('h1', { class: 'title-logo' }, 'Pokémon: Làm Quen & Vuốt Ve'),
+        h('h1', { class: 'title-logo' }, 'PokePat'),
+        h('p', { class: 'title-sub' }, 'Làm quen & vuốt ve Pokémon'),
         h('p', { class: 'panel', style: { margin: '0 0 12px', fontSize: '24px', padding: '6px 14px 4px' } }, `Gặp ${POKEMON.length} Pokémon hoang dã, làm quen bằng động tác tay, ném bóng rồi đưa về nhà vuốt ve.`),
         buttons),
     );

@@ -34,7 +34,7 @@ export class BootScene extends Phaser.Scene {
       h(
         'div',
         { class: 'layer col', style: { alignItems: 'center', justifyContent: 'center', gap: '16px' } },
-        h('h1', { class: 'title-logo', style: { fontSize: '56px' } }, 'Pokémon: Làm Quen & Vuốt Ve'),
+        h('h1', { class: 'title-logo', style: { fontSize: '56px' } }, 'PokePat'),
         h('div', { class: 'bar-row' }, h('div', { class: 'bar', style: { width: '420px' } }, fill), percent),
         status,
         errors,

@@ -2,6 +2,7 @@
 // Vị trí (x, y) là điểm chân chạm đất: y chính là groundY trong UPGRADE.
 import Phaser from 'phaser';
 import { getPokemon, type PokemonDef, type PokemonId } from '../config/pokemon';
+import type { SpriteId } from '../config/evolution';
 import { MIN_HIT_SIZE, shadowFor, spriteY } from '../config/view';
 import { DIR, bodySize, dirFromVector, playAnim } from './pmd';
 
@@ -13,8 +14,11 @@ export interface MoveOpts {
 }
 
 export class Actor {
+  /** Loài gốc: cũng là ID của con này (tim, phòng, Album). */
   readonly id: PokemonId;
   readonly def: PokemonDef;
+  /** Sprite đang vẽ: loài gốc hoặc dạng tiến hóa (docs/TIEN-HOA.md). Tính cách và biểu cảm vẫn theo `def`. */
+  look: SpriteId;
   readonly sprite: Phaser.GameObjects.Sprite;
   readonly shadow: Phaser.GameObjects.Image;
   /** Cỡ phóng, luôn là số nguyên. */
@@ -38,14 +42,15 @@ export class Actor {
   private body: { w: number; h: number };
   private shadowAlpha = 1;
 
-  constructor(scene: Phaser.Scene, id: PokemonId, x: number, groundY: number, scale = 1) {
+  constructor(scene: Phaser.Scene, id: PokemonId, x: number, groundY: number, scale = 1, look: SpriteId = id) {
     this.scene = scene;
     this.id = id;
     this.def = getPokemon(id);
+    this.look = look;
     this.scale = Math.max(1, Math.round(scale));
     this.x = x;
     this.y = groundY;
-    this.body = bodySize(id);
+    this.body = bodySize(look);
     this.shadow = scene.add.image(x, groundY, 'obj:shadow');
     this.sprite = scene.add.sprite(x, groundY, '__DEFAULT');
     this.setScale(this.scale);
@@ -87,7 +92,17 @@ export class Actor {
   play(anim: string, dir = this.dir, loop = true) {
     this.anim = anim;
     this.dir = dir;
-    playAnim(this.sprite, this.id, anim, dir, loop);
+    playAnim(this.sprite, this.look, anim, dir, loop);
+  }
+
+  /** Đổi sang sprite của dạng khác (tiến hóa), giữ vị trí, cỡ và hướng. */
+  setLook(look: SpriteId) {
+    this.look = look;
+    this.body = bodySize(look);
+    const anim = this.anim || this.def.idle[1];
+    this.anim = '';
+    this.play(anim, this.dir);
+    this.place();
   }
 
   /** Animation khi không làm gì (Snorlax là Sleep). */
